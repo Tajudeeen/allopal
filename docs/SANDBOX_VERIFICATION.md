@@ -5,10 +5,10 @@ Status: external verification still required. Automated fixtures do not establis
 ## Configure
 
 1. Configure the server-side PayPal Sandbox credentials and Groq API key/model described in README.
-2. Set the public HTTPS `APP_BASE_URL`. The public Vercel demo creates isolated sessions automatically. Configure `ALLOPAL_DEMO_ACCESS_KEY` only when running a private self-hosted deployment.
-3. For self-hosting, use a durable SQLite volume, apply migrations, and run the web process and recovery worker against the same file. Vercel serverless needs an external PostgreSQL database for durable shared persistence. The current health check confirms connectivity, not persistence across redeployments.
+2. Set the public HTTPS `APP_BASE_URL`. Set `ALLOPAL_DEMO_ACCESS_KEY` for a protected host. For anonymous demo entry, explicitly set `ALLOPAL_PUBLIC_DEMO=true` and leave the access key unset.
+3. For self-hosting, use a durable SQLite volume, apply migrations, and run the web process and recovery worker against the same file. The current Vercel preview uses temporary SQLite and supports policy dry-runs only. Verify that the persistent host retains its database after restart.
 4. Register `/api/paypal/webhook` in the same Sandbox app. Set its real `PAYPAL_WEBHOOK_ID`.
-5. Open the public demo in a browser. It creates an isolated 24-hour session automatically. Use a Sandbox buyer account separate from the merchant app account.
+5. Open the persistent-host demo in a browser and enter the access key if prompted. Use a fresh 24-hour workspace for the walkthrough. Use a Sandbox buyer account separate from the merchant app account.
 
 ## Record
 

@@ -18,7 +18,7 @@ import { useAllopalRuntime } from "@/hooks/useAllopalRuntime";
 
 export default function ConsolePage() {
   const {
-    paypalMode,
+    checkoutUnavailable,
     paypalConfigured,
     mandate,
     carts,
@@ -83,24 +83,25 @@ export default function ConsolePage() {
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${paypalConfigured ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-800"}`}
             >
               <Activity className="h-3 w-3" />
-              {!paypalConfigured
-                ? "PayPal not configured"
-                : paypalMode === "PAYPAL_SANDBOX"
-                  ? "PayPal Sandbox"
-                  : paypalMode === "PAYPAL"
-                    ? "PayPal live mode"
-                    : "PayPal simulated"}
+              {paypalConfigured ? "PayPal Sandbox" : "Policy-only mode"}
             </span>
           </div>
 
           <div className="grid gap-6 p-4 sm:p-6 lg:p-8">
+            {checkoutUnavailable && (
+              <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                {checkoutUnavailable}
+              </p>
+            )}
             <AgentRunner
+              checkoutEnabled={paypalConfigured}
               onRunAgent={handleAgentRequest}
               loading={loading}
               agentRun={agentRun}
             />
 
             <AgentConsole
+              checkoutEnabled={paypalConfigured}
               carts={carts}
               mandateId={mandate?.id || null}
               onAuthorize={handleAuthorize}

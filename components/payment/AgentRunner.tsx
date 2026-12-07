@@ -29,6 +29,7 @@ interface AgentRun {
 
 interface AgentRunnerProps {
   onRunAgent: (task: string, mode: "DRY_RUN" | "EXECUTE") => Promise<void>;
+  checkoutEnabled: boolean;
   loading: boolean;
   agentRun: AgentRun | null;
 }
@@ -41,6 +42,7 @@ const examples = [
 
 export function AgentRunner({
   onRunAgent,
+  checkoutEnabled,
   loading,
   agentRun,
 }: AgentRunnerProps) {
@@ -136,7 +138,7 @@ export function AgentRunner({
           <button
             type="button"
             onClick={() => void handleSubmit("EXECUTE")}
-            disabled={loading || !task.trim()}
+            disabled={!checkoutEnabled || loading || !task.trim()}
             className="selo-button selo-button-paypal min-h-[46px] w-full lg:w-auto"
           >
             Let agent execute

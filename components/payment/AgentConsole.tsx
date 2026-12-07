@@ -31,6 +31,7 @@ interface AgentConsoleProps {
   mandateId: string | null;
   onAuthorize: (cartId: string) => Promise<void>;
   onExecutePayment: (cartId: string) => Promise<void>;
+  checkoutEnabled: boolean;
   loading: boolean;
   isDark?: boolean;
 }
@@ -40,6 +41,7 @@ export function AgentConsole({
   mandateId,
   onAuthorize,
   onExecutePayment,
+  checkoutEnabled,
   loading,
   isDark = true,
 }: AgentConsoleProps) {
@@ -254,7 +256,7 @@ export function AgentConsole({
 
         <button
           onClick={() => selectedCart && onExecutePayment(selectedCart.id)}
-          disabled={loading || !mandateId}
+          disabled={!checkoutEnabled || loading || !mandateId}
           className="selo-button selo-button-paypal w-full disabled:opacity-50"
         >
           <span>Execute PayPal Payment</span>

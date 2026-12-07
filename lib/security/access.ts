@@ -69,33 +69,9 @@ export async function requireWorkspace(req?: NextRequest) {
   const token = req.cookies.get(SESSION_COOKIE)?.value;
   if (!token) throw new AccessError(401, "SESSION_REQUIRED");
   const tokenHash = createHash("sha256").update(token).digest("hex");
-  let session = await prisma.demoSession.findUnique({
+  const session = await prisma.demoSession.findUnique({
     where: { tokenHash },
   });
-  if (
-    !session &&
-    process.env.ALLOPAL_TEST_RUN !== "1" &&
-    (Boolean(process.env.VERCEL) || Boolean(process.env.VERCEL_URL))
-  ) {
-    if (/^[0-9a-f]{64}$/i.test(token)) {
-      const workspaceId = tokenHash.slice(0, 36);
-      const expiresAt = new Date(Date.now() + 24 * 60 * 60_000);
-      try {
-        session = await prisma.demoSession.upsert({
-          where: { tokenHash },
-          create: { tokenHash, workspaceId, expiresAt },
-          update: { expiresAt },
-        });
-        const hasMandate = await prisma.mandate.findFirst({
-          where: { workspaceId },
-        });
-        if (!hasMandate) {
-          const { seed } = await import("@/prisma/seed");
-          await seed(workspaceId);
-        }
-      } catch {}
-    }
-  }
   if (!session || session.expiresAt <= new Date())
     throw new AccessError(401, "SESSION_EXPIRED");
   return session.workspaceId;
@@ -114,14 +90,15 @@ export async function newSession() {
   return { token, workspaceId, expiresAt };
 }
 export function accessResponse(error: unknown) {
-  console.error("API error in accessResponse:", error);
   if (isProviderConfigurationError(error)) {
     const msg = (error as Error).message;
     return NextResponse.json(
       {
         error: msg.split(":")[0],
         message:
-          "The builder needs to configure this provider before it can be used.",
+          msg.startsWith("CHECKOUT_UNAVAILABLE: ")
+            ? msg.slice("CHECKOUT_UNAVAILABLE: ".length)
+            : "The host needs to configure this provider before it can be used.",
       },
       { status: 503 },
     );
@@ -132,6 +109,7 @@ export function accessResponse(error: unknown) {
       { status: (error as AccessError).status },
     );
   }
+  console.error("Unexpected API error:", error);
   return NextResponse.json(
     {
       error: "REQUEST_FAILED",

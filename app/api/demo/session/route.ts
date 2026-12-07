@@ -13,7 +13,9 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   try {
     await requireWorkspace(req);
-    return NextResponse.json({ authenticated: true });
+    return NextResponse.json({ authenticated: true }, {
+      headers: { "Cache-Control": "private, no-store" },
+    });
   } catch (error) {
     // A missing/expired cookie is the expected first step before public
     // demo-session creation. Return 401 without logging it as a server error.
@@ -32,24 +34,25 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     assertSameOrigin(req);
-    const publicDemo =
-      process.env.ALLOPAL_PUBLIC_DEMO === "true" ||
-      process.env.VERCEL === "1" ||
-      Boolean(process.env.VERCEL_URL);
     const configured = process.env.ALLOPAL_DEMO_ACCESS_KEY;
+    const publicDemo = !configured && process.env.ALLOPAL_PUBLIC_DEMO === "true";
     if (!publicDemo) {
       if (
         process.env.NODE_ENV === "production" &&
         (!configured || configured.length < 32)
       )
         throw new AccessError(503, "DEMO_ACCESS_NOT_CONFIGURED");
-      let body: { accessKey?: unknown };
+      let body: unknown;
       try {
         body = await req.json();
       } catch {
         throw new AccessError(400, "INVALID_JSON");
       }
-      const supplied = typeof body.accessKey === "string" ? body.accessKey : "";
+      const supplied =
+        body && typeof body === "object" && "accessKey" in body &&
+        typeof body.accessKey === "string" ? body.accessKey : "";
+      if (configured && !supplied)
+        throw new AccessError(401, "ACCESS_KEY_REQUIRED");
       if (configured && !sameSecret(supplied, configured))
         throw new AccessError(401, "ACCESS_KEY_INVALID");
       // Local development may omit a key. Never allow this on a deployed production build.

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db/prisma";
-import { env } from "@/lib/env";
+import { checkoutUnavailableReason, env } from "@/lib/env";
 import { requireWorkspace, accessResponse } from "@/lib/security/access";
 export const dynamic = "force-dynamic";
 export async function GET(req?: NextRequest) {
@@ -42,15 +42,15 @@ export async function GET(req?: NextRequest) {
         approvalUrl: true,
       },
     });
+    const checkoutUnavailable = checkoutUnavailableReason();
     return NextResponse.json(
       {
         paypalMode: env.PAYPAL_API_BASE_URL.includes("sandbox")
           ? "PAYPAL_SANDBOX"
           : "PAYPAL",
         aiConfigured: Boolean(env.GROQ_API_KEY),
-        paypalConfigured: Boolean(
-          env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET,
-        ),
+        paypalConfigured: checkoutUnavailable === null,
+        checkoutUnavailable,
         mandate: mandate
           ? {
               ...mandate,

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireWorkspace, accessResponse } from "@/lib/security/access";
 import { getSpendingReport } from "@/lib/analytics/report";
-import { env } from "@/lib/env";
+import { checkoutUnavailableReason, env } from "@/lib/env";
 export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   try {
@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
         ...(await getSpendingReport(workspaceId)),
         availability: {
           ai: Boolean(env.GROQ_API_KEY),
-          paypal: Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET),
+          paypal: checkoutUnavailableReason() === null,
           sandbox: env.PAYPAL_API_BASE_URL.includes("sandbox"),
           webhook: Boolean(process.env.PAYPAL_WEBHOOK_ID),
         },

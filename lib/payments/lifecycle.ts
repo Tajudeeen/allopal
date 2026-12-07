@@ -1,4 +1,4 @@
-import { requirePayPalConfig } from "@/lib/env";
+import { checkoutUnavailableReason, ProviderConfigurationError } from "@/lib/env";
 import { createHash } from "node:crypto";
 import type { PayPalTransaction, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
@@ -123,7 +123,10 @@ export async function beginPayment(
         const decision = evaluateMandate(mandate, cart);
         let allowed = decision.status === "ALLOWED" && !!mandate && !!cart;
         if (allowed && mandate && cart) {
-          requirePayPalConfig();
+          const unavailable = checkoutUnavailableReason();
+          if (unavailable) {
+            throw new ProviderConfigurationError(`CHECKOUT_UNAVAILABLE: ${unavailable}`);
+          }
           // A conditional write is the budget/revocation linearization point.
           const reserved = await db.mandate.updateMany({
             where: {

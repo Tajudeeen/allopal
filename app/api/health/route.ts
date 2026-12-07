@@ -13,14 +13,12 @@ export async function GET() {
     });
   } catch (error: unknown) {
     console.error("Health check error:", error);
-    const message = error instanceof Error ? error.message : "Database unavailable";
     return NextResponse.json(
       {
         status: "UNHEALTHY",
         database: "DISCONNECTED",
-        error: message,
       },
-      { status: 500 },
+      { status: 503 },
     );
   }
 }

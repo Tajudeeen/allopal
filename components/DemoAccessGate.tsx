@@ -1,112 +1,115 @@
 "use client";
 
-import { ReactNode, useEffect, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useState } from "react";
 
-async function ensureDemoSession() {
-  const check = await fetch("/api/demo/session", {
-    method: "GET",
-    cache: "no-store",
-    credentials: "same-origin",
-  });
-
-  if (check.ok) return;
-
-  if (check.status !== 401) {
-    const payload = await check.json().catch(() => ({}));
-    throw new Error(payload.message || payload.error || "Unable to verify demo session.");
+class SessionError extends Error {
+  constructor(public code: string) {
+    super(code);
   }
+}
 
-  const create = await fetch("/api/demo/session", {
+async function ensureDemoSession(accessKey?: string) {
+  const check = () =>
+    fetch("/api/demo/session", { cache: "no-store", credentials: "same-origin" });
+  const existing = await check();
+  if (existing.ok) return;
+  if (existing.status !== 401) throw new SessionError("SESSION_UNAVAILABLE");
+
+  const created = await fetch("/api/demo/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({}),
+    body: JSON.stringify({ accessKey }),
     cache: "no-store",
     credentials: "same-origin",
   });
-
-  if (!create.ok) {
-    const payload = await create.json().catch(() => ({}));
-    throw new Error(payload.message || payload.error || "Unable to start demo session.");
+  if (!created.ok) {
+    const payload = await created.json().catch(() => ({}));
+    throw new SessionError(payload.error || "SESSION_UNAVAILABLE");
   }
-
-  // Confirm the browser accepted and now sends the HttpOnly session cookie.
-  const verify = await fetch("/api/demo/session", {
-    method: "GET",
-    cache: "no-store",
-    credentials: "same-origin",
-  });
-  if (!verify.ok) {
-    const payload = await verify.json().catch(() => ({}));
-    throw new Error(payload.message || payload.error || "Demo session cookie was not persisted.");
-  }
+  if (!(await check()).ok) throw new SessionError("COOKIE_UNAVAILABLE");
 }
 
-let sessionInitialization: Promise<void> | null = null;
-
-function ensureDemoSessionOnce() {
-  if (!sessionInitialization) {
-    sessionInitialization = ensureDemoSession().catch((error: unknown) => {
-      sessionInitialization = null;
-      throw error;
-    });
-  }
-  return sessionInitialization;
-}
+let bootstrap: Promise<void> | undefined;
 
 export function DemoAccessGate({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [attempt, setAttempt] = useState(0);
+  const [busy, setBusy] = useState(true);
+  const [code, setCode] = useState("");
+  const [accessKey, setAccessKey] = useState("");
+
+  function finish() {
+    setAccessKey("");
+    setReady(true);
+    setBusy(false);
+  }
+
+  function fail(error: unknown) {
+    setCode(error instanceof SessionError ? error.code : "SESSION_UNAVAILABLE");
+    setBusy(false);
+  }
 
   useEffect(() => {
     let active = true;
-    ensureDemoSessionOnce()
-      .then(() => {
-        if (active) {
-          setError(null);
-          setReady(true);
-        }
-      })
-      .catch((cause: unknown) => {
-        if (active) {
-          setError(cause instanceof Error ? cause.message : "Demo session initialization failed.");
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, [attempt]);
-
-  if (!ready) {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-white">
-        <div className="w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.04] p-6 text-center">
-          <p className="text-xs font-mono uppercase tracking-[0.18em] text-blue-300">
-            allopal / secure demo
-          </p>
-          <h1 className="mt-3 text-xl font-semibold">
-            {error ? "Session could not start" : "Preparing your secure session"}
-          </h1>
-          <p className="mt-2 text-sm leading-6 text-slate-300">
-            {error || "Your workspace is being initialized before the app loads."}
-          </p>
-          {error && (
-            <button
-              type="button"
-              onClick={() => {
-                setReady(false);
-                setError(null);
-                setAttempt((value) => value + 1);
-              }}
-              className="mt-5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-500"
-            >
-              Retry session
-            </button>
-          )}
-        </div>
-      </main>
+    bootstrap ??= ensureDemoSession().finally(() => { bootstrap = undefined; });
+    bootstrap.then(
+      () => { if (active) finish(); },
+      (error: unknown) => { if (active) fail(error); },
     );
+    return () => { active = false; };
+  }, []);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    try {
+      await ensureDemoSession(accessKey || undefined);
+      finish();
+    } catch (error) {
+      fail(error);
+    }
   }
 
-  return <>{children}</>;
+  if (ready) return <>{children}</>;
+
+  const needsKey = code === "ACCESS_KEY_REQUIRED" || code === "ACCESS_KEY_INVALID";
+  const messages: Record<string, string> = {
+    ACCESS_KEY_REQUIRED: "Enter the access key your host shared with you.",
+    ACCESS_KEY_INVALID: "That access key didn’t match. Check it and try again.",
+    DEMO_ACCESS_NOT_CONFIGURED: "Ask the host to configure access for this deployment.",
+    COOKIE_UNAVAILABLE: "Allow cookies for this site, then try again.",
+  };
+  const message = messages[code] || "Allopal couldn’t open your workspace. Try again in a moment.";
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-white">
+      <form onSubmit={submit} className="w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.04] p-6">
+        <h1 className="text-xl font-semibold">Open your Allopal workspace</h1>
+        <p id="demo-access-message" role="status" className="mt-2 text-sm leading-6 text-slate-300">
+          {busy ? "Connecting to your workspace…" : message}
+        </p>
+        {needsKey && (
+          <div className="mt-4">
+            <label htmlFor="demo-access-key" className="text-sm font-medium">Demo access key</label>
+            <input
+              id="demo-access-key"
+              type="password"
+              autoComplete="off"
+              aria-describedby="demo-access-message"
+              aria-invalid={code === "ACCESS_KEY_INVALID"}
+              required
+              value={accessKey}
+              onChange={(event) => setAccessKey(event.target.value)}
+              className="mt-2 w-full rounded-xl border border-slate-500 bg-slate-900 px-3 py-2 text-white"
+            />
+          </div>
+        )}
+        {code && (
+          <button type="submit" disabled={busy} className="mt-5 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-600 disabled:opacity-60">
+            {needsKey ? "Open workspace" : "Try again"}
+          </button>
+        )}
+      </form>
+    </main>
+  );
 }

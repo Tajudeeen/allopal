@@ -30,7 +30,7 @@ Implementation is not the same as a live verification result. See [the evidence 
 
 ## Run locally
 
-Use Node.js 22, npm, and a writable SQLite path. The lockfile resolves Next.js 14.2.35.
+Use Node.js 22, npm, and a writable SQLite path. The lockfile resolves Next.js 15.5.29.
 
 ```bash
 npm ci
@@ -48,7 +48,8 @@ Configure these server variables for the external flows:
 | --- | --- |
 | `DATABASE_URL` | SQLite file on durable storage |
 | `APP_BASE_URL` | Public HTTPS origin, required for production payment callbacks |
-| `ALLOPAL_DEMO_ACCESS_KEY` | Random access key of at least 32 characters, required in production |
+| `ALLOPAL_DEMO_ACCESS_KEY` | Random access key of at least 32 characters for protected deployments |
+| `ALLOPAL_PUBLIC_DEMO` | Set to `true` to allow anonymous demo sessions when no access key is configured |
 | `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` | PayPal Sandbox application credentials |
 | `PAYPAL_API_BASE_URL` | Defaults to `https://api-m.sandbox.paypal.com` |
 | `PAYPAL_WEBHOOK_ID` | Registered webhook ID from the same PayPal app and environment |
@@ -61,7 +62,7 @@ Generate access and scheduler keys locally with `node -e "console.log(require('c
 
 AG Studio 3.0.0 is commercial. Obtain a sponsor trial or commercial license from the [official sponsor page](https://paypalaihackathon.devpost.com/details/aggrid) and ensure it covers judging. Without a license, its evaluation watermark remains visible. The application source is MIT, while dependencies retain their own licenses.
 
-Manual catalog authorization works without AI credentials. External features return configuration errors when their provider is missing. Do not use real-money credentials for a shared hackathon demo.
+Manual catalog authorization works without AI credentials. External features return configuration errors when their provider is missing. New checkout attempts require the PayPal Sandbox endpoint.
 
 ## Verification
 
@@ -181,13 +182,13 @@ Open `/judge` for the in-app steps and configuration status. See [submission and
 
 See [sandbox verification](docs/SANDBOX_VERIFICATION.md) for the remaining external checks. The repository is public. A public demo video and the final submission remain release tasks.
 
-## Production Path
+## Production path
 
-Allopal's architecture cleanly separates the authorization gateway from storage and infrastructure concerns. The deliberate demo constraints (SQLite, demo access key, in-memory rate limiting) have direct production upgrade paths:
+The supported release is a Sandbox demo on one persistent host. Before opening a real-money or multi-host service, work through these release gates:
 
-- **PostgreSQL & Horizontal Persistence**: Replace SQLite with PostgreSQL by switching Prisma's datasource provider (`provider = "postgresql"`). In production, state transitions (`beginPayment`, `claimCapture`, `recordAttempt`) run inside SERIALIZABLE or `SELECT FOR UPDATE` database transactions behind PgBouncer or Prisma Accelerate for zero-lock contention under heavy concurrent checkout loads. Read-heavy analytics (the `/insights` engine) point to read replicas, isolating operational payments from analytical queries.
-- **Per-Agent Identity & Machine Authentication**: Move from the shared demo access key to machine-to-machine identity using OAuth 2.0 Client Credentials (RFC 6749) with short-lived, cryptographically signed JWT tokens (RFC 9068) or mutual TLS (mTLS). Each autonomous agent receives a unique cryptographic principal (`agent_id`) mapped directly to its assigned mandate in the policy engine, enabling non-repudiable audit logging of every proposal and checkout attempt.
-- **Distributed Rate Limiting & Multi-Instance Lock Coordination**: Replace in-memory sliding-window maps with Redis-backed rate limiting (`rate-limiter-flexible` / Upstash Redis) keyed on `(agent_id, mandate_id, ip)`. High-throughput multi-region serverless instances use Redlock distributed primitives for millisecond-level atomic budget reservation and cross-instance webhook delivery deduplication.
+1. Add individual operator accounts and agent credentials. Bind each mandate to its owner and authorized agents, with an audited path for credential rotation and account recovery.
+2. Migrate the schema and data to PostgreSQL. Verify budget reservation, idempotency, webhook retries, and worker leases under concurrent requests against that database. Rehearse backup and restore before cutover.
+3. Add shared traffic limits, payment alerts, and an operator workflow for payments that reach `REVIEW_REQUIRED`. Verify checkout, cancellation, webhook delivery, and worker recovery in Sandbox on the target host before enabling new payment capabilities.
 
 ## Release Security Baseline
 
@@ -205,7 +206,7 @@ The deployed health endpoint currently confirms database connectivity. That resp
 
 ## Limits
 
-Public Vercel demo sessions are created automatically and last 24 hours. Each browser gets an isolated workspace. This isolates demonstrations but does not establish real customer identity or production account recovery. The catalog is fixed. There is no fulfillment, tax/shipping calculation, refund initiation, subscription management, or automatic operator resolution of `REVIEW_REQUIRED` payments.
+Demo sessions last 24 hours. Each browser gets an isolated workspace. A configured access key takes precedence over anonymous access on every host. Vercel previews require explicit public demo opt-in or an access key. Their temporary SQLite data can disappear across instances or redeployments. The app blocks new checkout attempts there. Run Sandbox checkout on a persistent host with the recovery worker. This isolates demonstrations but does not establish real customer identity or production account recovery. The catalog is fixed. There is no fulfillment, tax/shipping calculation, refund initiation, subscription management, or automatic operator resolution of `REVIEW_REQUIRED` payments.
 
 Groq structures intent, selects catalog candidates, and explains recorded outcomes. It never receives PayPal credentials or an authorization tool. Insights totals cover all records in the current workspace, separated by currency. Detail tables show the latest 500 records per type, while the analyst sees summary totals and the latest 50 of each type. AI answers are advisory text, and evidence IDs are checked rather than independently proving every claim. Production payment operations need a separate identity, compliance, operational, and fulfillment design.
 

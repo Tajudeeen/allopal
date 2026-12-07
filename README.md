@@ -171,14 +171,11 @@ The Postman collection in `docs/postman` includes session setup. Use the returne
 
 Open `/judge` for the in-app steps and configuration status. See [submission and sponsor evidence](docs/SUBMISSION.md) for the official requirements, tools statement draft, and recording outline. Provider configuration is not proof of a successful external run.
 
-1. Open a demo session and review its $40 school-supplies mandate.
-2. Ask the agent for the $90 gaming headset. Show the category denial and zero PayPal execution.
-3. Ask for school supplies under $20. Show the selected $18 notebook bundle and policy checks.
-4. Approve the real Sandbox order, return, and show its capture ID and $22 remaining budget.
-5. Attempt the $25 cart and show the budget denial.
-6. Revoke the mandate and attempt the $8 cart.
-7. Open the ledger and export sanitized evidence.
-8. Open Insights, customize the dashboard, and inspect a read-only AI answer with its cited records.
+1. Start a fresh workspace and review the $40 School Shopping mandate.
+2. Dry-run Case B, the $90 gaming headset. Check the category denial and confirm the ledger shows no PayPal order.
+3. On a persistent host with Sandbox checkout available, execute Case A, the $18 notebook bundle, and approve it with a Sandbox buyer account. Match the ledger capture ID to PayPal Sandbox, then dry-run Case C and verify the $25 cart is denied against $22 remaining.
+4. On a policy-only preview, dry-run Case A to see it allowed with $40 still available. Revoke the mandate and repeat Case A to see the same cart denied.
+5. Inspect the ledger and export workspace evidence. If Groq is configured, ask Insights why the headset was denied and inspect the cited decision.
 
 See [sandbox verification](docs/SANDBOX_VERIFICATION.md) for the remaining external checks. The repository is public. A public demo video and the final submission remain release tasks.
 

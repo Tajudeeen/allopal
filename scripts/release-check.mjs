@@ -11,7 +11,8 @@ const add = (name, passed, action) =>
 const url = process.env.APP_BASE_URL;
 let https = false;
 try {
-  https = new URL(url).protocol === "https:";
+  const parsed = new URL(url);
+  https = parsed.protocol === "https:" && (url === parsed.origin || url === parsed.origin + "/");
 } catch {
   /* reported below */
 }
@@ -22,7 +23,7 @@ add(
 );
 add(
   "Durable database path",
-  process.env.DATABASE_URL?.startsWith("file:/"),
+  process.env.DATABASE_URL?.startsWith("file:/") && !process.env.VERCEL && !process.env.VERCEL_URL,
   "Use an absolute file:/ path on persistent storage. Verify restart persistence separately.",
 );
 add(
@@ -46,7 +47,7 @@ add(
   process.env.PAYPAL_WEBHOOK_ID,
   "Register /api/paypal/webhook on the same Sandbox app and set its webhook ID.",
 );
-add("Gemini", process.env.AI_API_KEY, "Set the server-only Gemini AI_API_KEY.");
+add("Groq", process.env.GROQ_API_KEY, "Set the server-only GROQ_API_KEY.");
 add(
   "AG Studio license",
   process.env.NEXT_PUBLIC_AG_STUDIO_LICENSE_KEY,
@@ -66,6 +67,6 @@ for (const check of checks)
     `${check.passed ? "PASS" : "MISSING"} ${check.name}${check.passed ? "" : `: ${check.action}`}`,
   );
 console.log(
-  "\nManual release gates: public repository, working judge access, restart/worker recovery, real Sandbox capture and webhook evidence, live Gemini response, valid third-party licenses, public YouTube demo under 3 minutes, and completed Devpost fields. Configuration alone does not verify these gates.",
+  "\nManual release gates: public repository, working judge access, restart/worker recovery, real Sandbox capture and webhook evidence, live Groq response, valid third-party licenses, public YouTube demo under 3 minutes, and completed Devpost fields. Configuration alone does not verify these gates.",
 );
 if (checks.some((check) => !check.passed)) process.exitCode = 1;

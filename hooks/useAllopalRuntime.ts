@@ -82,6 +82,7 @@ interface DecisionData {
 interface RuntimeState {
   paypalMode: "PAYPAL_SANDBOX" | "PAYPAL";
   paypalConfigured: boolean;
+  checkoutUnavailable: string | null;
   aiConfigured: boolean;
   mandate: MandateData | null;
   carts: CartData[];
@@ -108,6 +109,7 @@ export interface AgentRunState {
 export function useAllopalRuntime() {
   const [paypalMode, setPaypalMode] =
     useState<RuntimeState["paypalMode"]>("PAYPAL_SANDBOX");
+  const [checkoutUnavailable, setCheckoutUnavailable] = useState<string | null>(null);
   const [paypalConfigured, setPaypalConfigured] = useState(false);
   const [aiConfigured, setAiConfigured] = useState(false);
   const [mandate, setMandate] = useState<MandateData | null>(null);
@@ -138,6 +140,7 @@ export function useAllopalRuntime() {
     const data: RuntimeState = await res.json();
     setPaypalMode(data.paypalMode || "PAYPAL_SANDBOX");
     setPaypalConfigured(Boolean(data.paypalConfigured));
+    setCheckoutUnavailable(data.checkoutUnavailable ?? null);
     setAiConfigured(Boolean(data.aiConfigured));
     setMandate(data.mandate);
     setCarts(data.carts || []);
@@ -540,6 +543,7 @@ export function useAllopalRuntime() {
   return {
     paypalMode,
     paypalConfigured,
+    checkoutUnavailable,
     mandate,
     carts,
     decisions,

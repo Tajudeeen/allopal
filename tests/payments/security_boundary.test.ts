@@ -21,6 +21,27 @@ describe("Step 6: Dedicated PayPal Authorization Security Boundary Proof", () =>
     await seed();
   });
 
+  it("blocks new checkout on ephemeral storage before reserving budget", async () => {
+    const createOrder = vi.spyOn(payPalClient, "createOrder");
+    vi.stubEnv("VERCEL", "1");
+    try {
+      const response = await POST(createPayRequest({
+        mandateId: "mandate-school-shopping",
+        cartId: "cart-case-a",
+      }));
+      expect(response.status).toBe(503);
+      expect(await response.json()).toMatchObject({ error: "CHECKOUT_UNAVAILABLE" });
+      expect(createOrder).not.toHaveBeenCalled();
+      expect(await prisma.mandate.findUnique({
+        where: { id: "mandate-school-shopping" },
+      })).toMatchObject({ spentAmount: 0 });
+      expect(await prisma.payPalTransaction.count({ where: { mandateId: "mandate-school-shopping" } })).toBe(0);
+      expect(await prisma.idempotencyRecord.count({ where: { workspaceId: "demo" } })).toBe(0);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("Boundary Proof 1: Wrong category -> PayPal calls = 0", async () => {
     const createSpy = vi.spyOn(payPalClient, "createOrder");
     const captureSpy = vi.spyOn(payPalClient, "captureOrder");

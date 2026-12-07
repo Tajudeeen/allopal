@@ -56,7 +56,10 @@ jobs:
           npm audit --json > npm-audit.json || true
           node - <<'NODE'
           const report = require("./npm-audit.json");
-          const vulnerabilities = Object.entries(report.vulnerabilities || {});
+          if (!report.metadata?.vulnerabilities || !report.vulnerabilities) {
+            throw new Error("npm audit did not return a vulnerability report");
+          }
+          const vulnerabilities = Object.entries(report.vulnerabilities);
           const blocking = vulnerabilities.filter(([, item]) =>
             ["high", "critical"].includes(item.severity),
           );
@@ -127,7 +130,7 @@ jobs:
         run: |
           docker run -d --name allopal-ci \
             -e DATABASE_URL=file:/data/ci.db \
-            -e NEXTAUTH_SECRET=ci-secret \
+            -e ALLOPAL_DEMO_ACCESS_KEY=allopal-ci-only-key-00000000000000 \
             -e PAYPAL_CLIENT_ID=ci \
             -e PAYPAL_CLIENT_SECRET=ci \
             -p 3000:3000 allopal:ci
@@ -141,6 +144,20 @@ jobs:
           echo "health check failed"
           docker logs allopal-ci
           exit 1
+
+      - name: Smoke test protected workspace
+        run: |
+          origin=http://localhost:3000
+          curl -fsS "$origin/console" >/dev/null
+          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Origin: $origin" \
+            -H 'Content-Type: application/json' -d '{}' "$origin/api/demo/session")
+          test "$status" = 401
+          curl -fsS -c cookies.txt -H "Origin: $origin" -H 'Content-Type: application/json' \
+            -d '{"accessKey":"allopal-ci-only-key-00000000000000"}' "$origin/api/demo/session"
+          curl -fsS -b cookies.txt "$origin/api/state" | node -e '
+            const state = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+            if (!state.mandate || !state.carts.length) process.exit(1);
+          '
 
       - name: Container logs on failure
         if: failure()

@@ -49,6 +49,21 @@ export class ProviderConfigurationError extends Error {
   }
 }
 
+export function usesEphemeralDatabase() {
+  return Boolean(process.env.VERCEL || process.env.VERCEL_URL);
+}
+
+export function checkoutUnavailableReason() {
+  if (usesEphemeralDatabase()) return "Checkout needs persistent storage. You can still run policy checks here.";
+  if (env.PAYPAL_API_BASE_URL !== "https://api-m.sandbox.paypal.com") {
+    return "This release supports PayPal Sandbox checkout.";
+  }
+  if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_CLIENT_SECRET) {
+    return "PayPal Sandbox is unavailable until the host configures it.";
+  }
+  return null;
+}
+
 export function requirePayPalConfig() {
   if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_CLIENT_SECRET) {
     throw new ProviderConfigurationError(

@@ -121,6 +121,7 @@ describe("Protected isolated demo sessions", () => {
 
   it("creates sessions on the public Vercel alias when VERCEL_URL is deployment-specific", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOPAL_PUBLIC_DEMO", "true");
     vi.stubEnv("VERCEL", "1");
     vi.stubEnv("VERCEL_URL", "allopal-preview-deployment.vercel.app");
     vi.stubEnv("APP_BASE_URL", "");
@@ -144,6 +145,7 @@ describe("Protected isolated demo sessions", () => {
 
   it("allows originless anonymous demo bootstrap but rejects explicit cross-site requests", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOPAL_PUBLIC_DEMO", "true");
     vi.stubEnv("VERCEL", "1");
     vi.stubEnv("VERCEL_URL", "allopal-preview-deployment.vercel.app");
     vi.stubEnv("APP_BASE_URL", "");
@@ -220,6 +222,19 @@ describe("Protected isolated demo sessions", () => {
     expect(result.headers.get("set-cookie")).toContain("HttpOnly");
     expect(result.headers.get("set-cookie")).toContain("Secure");
     expect(result.headers.get("set-cookie")).toContain("SameSite=lax");
+  });
+
+  it("honors the access key on Vercel and rejects unknown session cookies", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("VERCEL", "1");
+    vi.stubEnv("ALLOPAL_PUBLIC_DEMO", "true");
+    vi.stubEnv("ALLOPAL_DEMO_ACCESS_KEY", "a".repeat(32));
+    const missingKey = await sessionPOST(request("/api/demo/session", undefined, {}));
+    expect(missingKey.status).toBe(401);
+    expect(await missingKey.json()).toEqual({ error: "ACCESS_KEY_REQUIRED" });
+    const count = await prisma.demoSession.count();
+    expect((await stateGET(request("/api/state", "f".repeat(64)))).status).toBe(401);
+    expect(await prisma.demoSession.count()).toBe(count);
   });
 
   it("rejects guessed callback state and hides other sessions' payment records", async () => {

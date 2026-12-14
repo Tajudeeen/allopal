@@ -88,7 +88,11 @@ const widgets: AgWidgetsConfig<Registry> = createWidgets<Registry>({
     },
   ],
   menu: [
-    ...createWidgets({}).menu.map(group => ({ label: group.label, widgetIds: [...group.widgetIds], collapsed: group.collapsed })),
+    ...createWidgets({}).menu.map((group) => ({
+      label: group.label,
+      widgetIds: [...group.widgetIds],
+      collapsed: group.collapsed,
+    })),
     { label: "Allopal", widgetIds: ["mandate-health"] },
   ],
 });
@@ -180,11 +184,18 @@ const ai: AgAiHarnessSetup = ({ api }) =>
 function OpenSourceDashboard({ report }: { report: AnalyticsResponse }) {
   const mandate = report.mandate;
   const used = mandate
-    ? Math.min(100, (mandate.spentAmount / Math.max(1, mandate.weeklyLimit)) * 100)
+    ? Math.min(
+        100,
+        (mandate.spentAmount / Math.max(1, mandate.weeklyLimit)) * 100,
+      )
     : 0;
 
-  const allowedDecisions = report.decisions.filter((d) => d.status === "ALLOWED").length;
-  const deniedDecisions = report.decisions.filter((d) => d.status === "DENIED").length;
+  const allowedDecisions = report.decisions.filter(
+    (d) => d.status === "ALLOWED",
+  ).length;
+  const deniedDecisions = report.decisions.filter(
+    (d) => d.status === "DENIED",
+  ).length;
 
   const totalCaptured = report.payments
     .filter((p) => p.status === "COMPLETED")
@@ -195,7 +206,7 @@ function OpenSourceDashboard({ report }: { report: AnalyticsResponse }) {
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-blue-700">
-            Latest Mandate
+            Latest budget
           </p>
           <p className="mt-1 text-lg font-bold text-slate-900">
             {mandate?.name ?? "No mandate locked"}
@@ -215,46 +226,55 @@ function OpenSourceDashboard({ report }: { report: AnalyticsResponse }) {
             />
           </div>
           <p className="mt-2 text-xs text-slate-500">
-            Status: <span className="font-medium text-slate-700">{mandate?.status ?? "NONE"}</span> · {Math.round(used)}% committed
+            Status:{" "}
+            <span className="font-medium text-slate-700">
+              {mandate?.status ?? "NONE"}
+            </span>{" "}
+            · {Math.round(used)}% committed
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-emerald-700">
-            Policy Authorization
+            Spending rules
           </p>
-          <p className="mt-1 text-lg font-bold text-slate-900">Deterministic Checks</p>
+          <p className="mt-1 text-lg font-bold text-slate-900">
+            Purchase checks
+          </p>
           <div className="mt-2 grid grid-cols-2 gap-2 text-center">
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-2">
-              <p className="text-2xl font-bold text-emerald-700">{allowedDecisions}</p>
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-2">
+              <p className="text-2xl font-bold text-emerald-700">
+                {allowedDecisions}
+              </p>
               <p className="text-xs font-medium text-emerald-800">Allowed</p>
             </div>
-            <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-2">
-              <p className="text-2xl font-bold text-rose-700">{deniedDecisions}</p>
+            <div className="rounded-xl border border-rose-200 bg-rose-50 p-2">
+              <p className="text-2xl font-bold text-rose-700">
+                {deniedDecisions}
+              </p>
               <p className="text-xs font-medium text-rose-800">Denied</p>
             </div>
           </div>
           <p className="mt-2 text-xs text-slate-500">
-            Zero AI in payment execution path.
+            Only your rules can authorize spending.
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
           <p className="text-xs font-semibold uppercase tracking-wider text-indigo-700">
-            PayPal Settled Volume
+            Completed payments
           </p>
-          <p className="mt-1 text-lg font-bold text-slate-900">{money(totalCaptured)}</p>
+          <p className="mt-1 text-lg font-bold text-slate-900">
+            {money(totalCaptured)}
+          </p>
           <p className="mt-1 text-xs text-slate-600">
-            {report.payments.length} total payment lifecycle records
+            {report.payments.length} recent payment attempts
           </p>
-          <div className="mt-3 flex items-center gap-2">
-            <span className="inline-flex items-center rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-800">
-              Orders API v2
-            </span>
-            <span className="inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-              Webhook Verified
-            </span>
-          </div>
+          <p className="mt-3 text-xs text-slate-600">
+            {report.availability.webhook
+              ? "Webhook configured"
+              : "Webhook not configured"}
+          </p>
         </div>
       </div>
 
@@ -275,7 +295,7 @@ function OpenSourceDashboard({ report }: { report: AnalyticsResponse }) {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {report.decisions.slice(0, 50).map((d) => (
-                  <tr key={d.id} className="hover:bg-slate-50">
+                  <tr key={d.id} className="hover:bg-slate-100/10">
                     <td className="p-2">
                       <span
                         className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
@@ -324,15 +344,15 @@ function OpenSourceDashboard({ report }: { report: AnalyticsResponse }) {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {report.payments.slice(0, 50).map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50">
+                  <tr key={p.id} className="hover:bg-slate-100/10">
                     <td className="p-2">
                       <span
                         className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-bold ${
                           p.status === "COMPLETED"
                             ? "bg-emerald-100 text-emerald-800"
                             : p.status === "DENIED" || p.status === "FAILED"
-                            ? "bg-rose-100 text-rose-800"
-                            : "bg-amber-100 text-amber-800"
+                              ? "bg-rose-100 text-rose-800"
+                              : "bg-amber-100 text-amber-800"
                         }`}
                       >
                         {p.status}
@@ -474,7 +494,7 @@ export default function SpendingStudio({
           </h2>
           <p className="mt-1 text-xs text-slate-600">
             {viewType === "standard"
-              ? "Open-source dashboard with real-time mandate health and audit telemetry."
+              ? "Review your latest budget, requests and payments."
               : "Powered by AG Studio Enterprise. Layout edits persist to this session."}
           </p>
         </div>
@@ -489,7 +509,7 @@ export default function SpendingStudio({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              Standard (Open Source)
+              Standard
             </button>
             <button
               type="button"
@@ -500,7 +520,7 @@ export default function SpendingStudio({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              AG Studio Enterprise
+              AG Studio
             </button>
           </div>
           {viewType === "ag-studio" && (
@@ -517,23 +537,14 @@ export default function SpendingStudio({
 
       {viewType === "standard" ? (
         <>
-          {!license && (
-            <div className="flex items-center justify-between border-b border-blue-100 bg-blue-50/50 px-5 py-2.5 text-xs text-blue-900">
-              <span>
-                <strong>Open-Source Mode Active:</strong> Clean MIT-licensed dashboard with zero evaluation watermarks.
-              </span>
-              <span className="text-[11px] text-blue-700">
-                Commercial AG Studio available via toggle
-              </span>
-            </div>
-          )}
           <OpenSourceDashboard report={report} />
         </>
       ) : (
         <>
           {!license && (
             <p className="border-b border-amber-200 bg-amber-50 px-5 py-3 text-xs leading-5 text-amber-900">
-              AG Studio evaluation mode. A sponsor trial or commercial license key can be provided via NEXT_PUBLIC_AG_STUDIO_LICENSE_KEY. (Switch to Standard View for clean unwatermarked open-source dashboard).
+              AG Studio is in evaluation mode. Switch to Standard for the basic
+              dashboard.
             </p>
           )}
           <div

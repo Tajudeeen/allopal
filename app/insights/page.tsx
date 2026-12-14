@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { BarChart3, RefreshCw, ShieldCheck, ArrowRight } from "lucide-react";
+import { RefreshCw, ShieldCheck, ArrowRight } from "lucide-react";
 import { ProductShell } from "@/components/ProductShell";
 import type { AnalyticsResponse, AnalystAnswer } from "@/lib/analytics/types";
 import { askAnalyst } from "@/lib/analytics/studio-agent";
@@ -74,17 +74,10 @@ export default function InsightsPage() {
       <div className="space-y-7">
         <section className="flex flex-wrap items-end justify-between gap-5">
           <div>
-            <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-blue-700">
-              <BarChart3 className="h-4 w-4" />
-              Spending insights
-            </p>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">
-              See where your authority went.
-            </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-600">
-              Separate money captured from funds still on hold. Inspect the
-              policy records behind every decision, then ask for a read-only
-              explanation.
+            <h1>Spending insights</h1>
+            <p className="muted mt-2">
+              Compare completed payments with funds on hold and explore your
+              spending history.
             </p>
           </div>
           <button
@@ -176,9 +169,7 @@ export default function InsightsPage() {
               </div>
               <div className="rounded-3xl border border-blue-200 bg-blue-50 p-6">
                 <ShieldCheck className="h-5 w-5 text-blue-700" />
-                <p className="mt-3 font-semibold">
-                  Your records stay authoritative.
-                </p>
+                <p className="mt-3 font-semibold">Read-only insights</p>
                 <p className="mt-3 text-sm leading-6 text-slate-600">
                   Dashboard filters and AI answers cannot change a mandate,
                   release funds, or capture a payment.
@@ -187,7 +178,7 @@ export default function InsightsPage() {
                   href="/judge"
                   className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-blue-700"
                 >
-                  Reviewer guide
+                  Demo guide
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </div>
@@ -248,8 +239,8 @@ export default function InsightsPage() {
               </form>
               {!report.availability.ai && (
                 <p className="mt-3 text-sm text-amber-900">
-                  The builder needs to configure Groq to enable AI analysis. Your
-                  recorded totals remain available.
+                  AI analysis is unavailable in this workspace. You can still
+                  explore your records below.
                 </p>
               )}
               {answer && (

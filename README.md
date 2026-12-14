@@ -170,12 +170,16 @@ The Postman collection in `docs/postman` includes session setup. Use the returne
 Open `/judge` for the in-app steps and configuration status. See [submission and sponsor evidence](docs/SUBMISSION.md) for the official requirements, tools statement draft, and recording outline. Provider configuration is not proof of a successful external run.
 
 1. Start a fresh workspace and review the $40 School Shopping mandate.
-2. In the console choose “buy me a gaming headset” and click **Preview purchase**. Check the $90 price, category denial and absence of a PayPal order. Change the request to “find the notebook bundle under $20” and preview again. Confirm the $18 bundle, $40 available and $22 projected. Check the selector label before attributing a result to Groq.
-3. On a persistent host with Sandbox checkout available, click **Checkout · $18.00** on that preview and approve it with a Sandbox buyer account. Match the ledger capture ID to PayPal Sandbox, then dry-run Deluxe Notebook Set and verify the $25 cart is denied against $22 remaining.
+2. In Shop choose **Gaming headset** and click **Preview purchase**. Check the $90 price, category denial and absence of a PayPal order. Change the request to “find the notebook bundle under $20” and preview again. Confirm the $18 bundle, $40 available and $22 projected. Check the selector label before attributing a result to Groq.
+3. On a persistent host with Sandbox checkout available, click **Checkout · $18.00** on that preview and approve it with a Sandbox buyer account. Match the ledger capture ID to PayPal Sandbox, then open Browse catalog and select Deluxe Notebook Set and verify the $25 cart is denied against $22 remaining.
 4. On a policy-only preview, dry-run Notebook Bundle to see it allowed with $40 still available. Revoke the mandate and repeat Notebook Bundle to see the same cart denied.
 5. Inspect the ledger and export workspace evidence. If Groq is configured, ask Insights why the headset was denied and inspect the cited decision.
 
 See [sandbox verification](docs/SANDBOX_VERIFICATION.md) for the remaining external checks. The repository is public. A public demo video and the final submission remain release tasks.
+
+## Using the workspace
+
+Open Overview to see available funds, holds and spending rules. Shop supports a written request or a specific catalog offer. Both paths require a preview before checkout. Use Spending rules to fill out a new budget manually or draft it with Groq when configured. Review it before activating. New rules do not revoke earlier rules. Activity separates payment attempts from previews. Rule checks lets you inspect individual checks without creating an order. Use the theme button to switch between light and dark views.
 
 ## Compare merchants
 
@@ -198,7 +202,7 @@ Refresh the console and search “geometry” to check the example import. A cha
 
 ## What the preview guarantees
 
-The console filters catalog prices for common English limits such as “under $18” (exclusive) and “at most $18” (inclusive). A price alone cannot give an item a positive keyword score. These patterns cover a subset of natural language. The locked mandate remains the spending control.
+Shop filters catalog prices for common English limits such as “under $18” (exclusive) and “at most $18” (inclusive). A price alone cannot give an item a positive keyword score. These patterns cover a subset of natural language. The locked mandate remains the spending control.
 
 An allowed preview returns the cart ID and a fingerprint of the workspace, mandate ID, request and cart contents. The console sends both at checkout. The server compares them against current records and skips a second model selection. A mismatch returns HTTP 409. A matching preview still requires a fresh policy check and budget reservation. The fingerprint is a consistency check and grants no authority. Direct API clients can still request one-step execution without a preview.
 

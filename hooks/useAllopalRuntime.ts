@@ -8,7 +8,7 @@ import {
 import { verifiedPaymentMessage } from "@/lib/payments/presentation";
 
 import { useCallback, useEffect, useState } from "react";
-import type { GateEvaluationState } from "@/components/gate/VisualPolicyGate";
+import type { GateEvaluationState } from "@/lib/policy/evaluation";
 import { useTransactionPolling } from "./useTransactionPolling";
 
 interface MandateData {
@@ -115,7 +115,9 @@ export interface AgentRunState {
 export function useAllopalRuntime() {
   const [paypalMode, setPaypalMode] =
     useState<RuntimeState["paypalMode"]>("PAYPAL_SANDBOX");
-  const [checkoutUnavailable, setCheckoutUnavailable] = useState<string | null>(null);
+  const [checkoutUnavailable, setCheckoutUnavailable] = useState<string | null>(
+    null,
+  );
   const [paypalConfigured, setPaypalConfigured] = useState(false);
   const [aiConfigured, setAiConfigured] = useState(false);
   const [mandate, setMandate] = useState<MandateData | null>(null);
@@ -220,12 +222,18 @@ export function useAllopalRuntime() {
 
   useTransactionPolling(
     transactions,
-    async () => { await loadState(); },
+    async () => {
+      await loadState();
+    },
     (msg) => setNotice(msg),
   );
 
   const handleAgentRequest = useCallback(
-    async (task: string, mode: "DRY_RUN" | "EXECUTE", preferredCartId?: string) => {
+    async (
+      task: string,
+      mode: "DRY_RUN" | "EXECUTE",
+      preferredCartId?: string,
+    ) => {
       setLoading(true);
       setNotice(null);
 
@@ -392,6 +400,8 @@ export function useAllopalRuntime() {
         });
         const data = await res.json();
 
+        if (!res.ok)
+          throw new Error(data.message || "Could not check this offer.");
         let aiExplanation = "";
         try {
           if (aiConfigured) {
@@ -562,6 +572,7 @@ export function useAllopalRuntime() {
 
   return {
     paypalMode,
+    aiConfigured,
     paypalConfigured,
     checkoutUnavailable,
     mandate,

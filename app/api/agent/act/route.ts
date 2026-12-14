@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
       ? {
           cartId: pinnedId,
           source: preferred ? "Your selection" : prior ? "Original order" : "Reviewed cart",
-          reason: preferred ? "You chose this merchant for a fresh policy check." : prior ? "Resuming the original agent purchase." : "Using the cart you reviewed without asking the agent to choose again.",
+          reason: preferred ? "You selected this offer from the catalog." : prior ? "Resuming the original agent purchase." : "Using the cart you reviewed without asking the agent to choose again.",
         }
       : await selectCartForAgent(task, catalog);
     const cart = carts.find((cart) => cart.id === selection.cartId);

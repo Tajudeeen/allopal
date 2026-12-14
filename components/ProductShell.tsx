@@ -1,17 +1,21 @@
-import React, { ReactNode } from "react";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
+import type { ReactNode } from "react";
+import { Navbar } from "./Navbar";
+import { Footer } from "./Footer";
 
-interface ProductShellProps {
+export function ProductShell({
+  children,
+  className = "",
+}: {
   children: ReactNode;
   className?: string;
-}
-
-export function ProductShell({ children, className = "" }: ProductShellProps) {
+}) {
   return (
-    <div className={`selo-page relative min-h-screen overflow-x-hidden text-slate-950 ${className}`}>
+    <div className={"selo-page " + className}>
+      <a href="#workspace" className="sr-only focus:not-sr-only">
+        Skip navigation
+      </a>
       <Navbar />
-      <main className="relative z-10 mx-auto w-full max-w-7xl px-4 pb-20 pt-28 sm:px-6 lg:px-8">
+      <main id="workspace" className="wrap">
         {children}
       </main>
       <Footer />

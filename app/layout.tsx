@@ -1,16 +1,15 @@
+import "@fontsource-variable/inter/index.css";
 import { DemoAccessGate } from "@/components/DemoAccessGate";
 import type { Metadata } from "next";
 import "./globals.css";
-import { AnimatedBackground } from "@/components/AnimatedBackground";
-import { LaunchExperience } from "@/components/LaunchExperience";
 
 export const metadata: Metadata = {
   title: "Allopal | Spending Authorization Layer for PayPal Agentic Commerce",
   description:
-    "Deterministic spending authorization policy gate for AI agent PayPal commerce.",
+    "Set spending rules and preview purchases before PayPal checkout.",
   icons: {
-    icon: "/logo.png",
-    shortcut: "/favicon.ico",
+    icon: "/mark.svg",
+    shortcut: "/mark.svg",
     apple: "/logo.png",
   },
 };
@@ -21,12 +20,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="antialiased font-sans">
-        <AnimatedBackground />
-        <DemoAccessGate>
-          <LaunchExperience>{children}</LaunchExperience>
-        </DemoAccessGate>
+    <html lang="en" suppressHydrationWarning>
+      <body>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try{document.documentElement.dataset.theme=localStorage.getItem("allopal-theme")||"light"}catch{}`,
+          }}
+        />
+        <DemoAccessGate>{children}</DemoAccessGate>
       </body>
     </html>
   );

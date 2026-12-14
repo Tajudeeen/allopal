@@ -1,158 +1,359 @@
 "use client";
-
-import React from "react";
-import Link from "next/link";
+import { useEffect, useState } from "react";
 import {
-  Activity,
+  Search,
+  Sparkles,
   ArrowRight,
-  Bot,
-  Database,
-  Repeat2,
-  ShieldCheck,
+  ChevronRight,
+  CheckCircle2,
+  XCircle,
+  Info,
 } from "lucide-react";
 import { ProductShell } from "@/components/ProductShell";
-import { AgentConsole } from "@/components/payment/AgentConsole";
-import { AgentRunner } from "@/components/payment/AgentRunner";
-import { VisualPolicyGate } from "@/components/gate/VisualPolicyGate";
+import { PayPalCheckoutButton } from "@/components/payment/PayPalCheckoutButton";
 import { useAllopalRuntime } from "@/hooks/useAllopalRuntime";
+import {
+  examples,
+  money,
+  Mode,
+  Rules,
+  ItemIcon,
+  ruleStatus,
+} from "@/components/Workspace";
+import Link from "next/link";
 
 export default function ConsolePage() {
+  const data = useAllopalRuntime();
   const {
-    checkoutUnavailable,
-    paypalConfigured,
     mandate,
     carts,
+    agentRun: run,
     evaluation,
-    loading,
     notice,
-    handleAuthorize,
-    handleExecutePayment,
-    handleAgentRequest,
-    agentRun,
-  } = useAllopalRuntime();
-
+    loading,
+    handleAgentRequest: request,
+  } = data;
+  const [catalog, setCatalog] = useState(false);
+  const [query, setQuery] = useState("");
+  const [task, setTask] = useState(examples[0].task);
+  const [sorted, setSorted] = useState(false);
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("example");
+    const chosen = examples.find((e) => e.id === id);
+    if (chosen) setTask(chosen.task);
+  }, []);
+  const visible = carts.filter((c) =>
+    query
+      .trim()
+      .toLowerCase()
+      .split(/\s+/)
+      .every((q) =>
+        [
+          c.merchant,
+          ...c.items.flatMap((i) => [i.product.name, i.product.category]),
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(q),
+      ),
+  );
+  if (sorted) visible.sort((a, b) => a.totalAmount - b.totalAmount);
+  const pending =
+    run?.finalDecision === "PENDING_APPROVAL" ||
+    run?.finalDecision === "PENDING";
+  const current = run && (pending || task.trim() === run.task);
+  const blocked = run?.finalDecision === "DENIED";
+  const allowed = run?.finalDecision === "ALLOWED";
+  const preview = async (text: string, id?: string) => {
+    if (loading || pending || text.trim().length < 3) return;
+    setTask(text);
+    setCatalog(false);
+    await request(text.trim(), "DRY_RUN", id);
+    requestAnimationFrame(() => document.getElementById("result")?.focus());
+  };
   return (
     <ProductShell>
-      <div className="space-y-10">
-        <section className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div>
-            <span className="inline-flex items-center gap-2 text-[10px] font-mono font-bold uppercase tracking-[0.18em] text-blue-700">
-              <Bot className="h-3.5 w-3.5" />
-              agent commerce console
-            </span>
-            <h1 className="mt-4 max-w-4xl text-4xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-5xl">
-              What can your agent buy?
-            </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-600">
-              Try a notebook bundle and a gaming headset against the same school budget. See which one can reach PayPal and why.
-            </p>
+      <div className="titlebar">
+        <div>
+          <div className="row">
+            <h1>Shop</h1>
+            <Mode data={data} />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link href="/policy" className="selo-button selo-button-secondary">
-              Inspect policy
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link href="/ledger" className="selo-button selo-button-secondary">
-              View ledger
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-        </section>
-
-        {notice && (
-          <div role="status" className="rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-900">
-            {notice}
-          </div>
-        )}
-
-        <section className="selo-shell overflow-hidden rounded-[30px] border bg-white/88 shadow-2xl">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/80 px-5 py-4">
-            <div className="flex items-center gap-3">
-              <div className="flex gap-1.5">
-                <span className="h-3 w-3 rounded-full bg-[#ff5f56]" />
-                <span className="h-3 w-3 rounded-full bg-[#ffbd2e]" />
-                <span className="h-3 w-3 rounded-full bg-[#27c93f]" />
-              </div>
-              <span className="text-xs font-mono font-semibold text-slate-600">
-                {mandate ? `${mandate.name} · ${mandate.status} · $${((mandate.weeklyLimit - mandate.spentAmount) / 100).toFixed(2)} remaining` : "Agent console"}
-              </span>
-            </div>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider ${paypalConfigured ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-800"}`}
+          <p className="muted">
+            {data.paypalConfigured
+              ? "Review your item before starting PayPal Sandbox checkout."
+              : "You can test purchases here. PayPal checkout is off for this demo."}
+          </p>
+        </div>
+        <Link href="/ledger" className="accent row">
+          View activity <ArrowRight size={16} />
+        </Link>
+      </div>
+      <div className="dashboard items-start">
+        <section className="panel">
+          <div className="tabs">
+            <button aria-pressed={!catalog} onClick={() => setCatalog(false)}>
+              <Sparkles size={16} />
+              Ask the agent
+            </button>
+            <button
+              aria-pressed={catalog}
+              disabled={loading || !!pending}
+              onClick={() => setCatalog(true)}
             >
-              <Activity className="h-3 w-3" />
-              {paypalConfigured ? "PayPal Sandbox" : "Policy-only mode"}
-            </span>
+              <Search size={16} />
+              Browse catalog
+            </button>
           </div>
-
-          <div className="grid gap-6 p-4 sm:p-6 lg:p-8">
-            {checkoutUnavailable && (
-              <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                {checkoutUnavailable}
-              </p>
-            )}
-            <AgentRunner
-              checkoutEnabled={paypalConfigured}
-              onRunAgent={handleAgentRequest}
-              loading={loading}
-              agentRun={agentRun}
-            />
-
-            <AgentConsole
-              checkoutEnabled={paypalConfigured}
-              carts={carts}
-              mandateId={mandate?.id || null}
-              onAuthorize={handleAuthorize}
-              onExecutePayment={handleExecutePayment}
-              loading={loading}
-              isDark={true}
-            />
-
-            <VisualPolicyGate
-              evaluation={evaluation}
-              loading={loading}
-              isDark={true}
-            />
-          </div>
-        </section>
-
-        <section id="replay-safety" className="grid gap-4 md:grid-cols-3">
-          {[
-            {
-              icon: Database,
-              title: "Authoritative inputs",
-              body: "The server reloads the mandate, cart, products, merchants, categories, and prices before authorization.",
-            },
-            {
-              icon: ShieldCheck,
-              title: "Execution boundary",
-              body: "A denied request creates no PayPal order. A real PayPal order requires payer approval before server-side capture.",
-            },
-            {
-              icon: Repeat2,
-              title: "Replay safety",
-              body: "Idempotency keys and atomic budget reservation protect against duplicate side effects and concurrent overspending.",
-            },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <div
-                key={item.title}
-                className="selo-card rounded-[24px] border bg-white/85 p-5 shadow-lg"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-slate-950 text-white">
-                  <Icon className="h-4 w-4" />
-                </div>
-                <h2 className="mt-5 text-sm font-bold text-slate-950">
-                  {item.title}
-                </h2>
-                <p className="mt-2 text-sm leading-6 text-slate-600">
-                  {item.body}
-                </p>
+          {catalog ? (
+            <div>
+              <label className="label" htmlFor="search">
+                Find an offer
+              </label>
+              <input
+                className="selo-input"
+                id="search"
+                placeholder="Search by product, store or category"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              <div className="between my-4">
+                <span role="status">{visible.length} offers</span>
+                <button
+                  className="accent"
+                  aria-pressed={sorted}
+                  onClick={() => setSorted(!sorted)}
+                >
+                  {sorted ? "✓ " : ""}Lowest price first
+                </button>
               </div>
-            );
-          })}
+              {!visible.length && (
+                <p className="muted">Try a different item or store.</p>
+              )}
+              {visible.map((c) => {
+                const name = c.items.map((i) => i.product.name).join(", ");
+                return (
+                  <button
+                    className="offer"
+                    key={c.id}
+                    disabled={loading}
+                    onClick={() =>
+                      preview("Preview " + name + " from " + c.merchant, c.id)
+                    }
+                  >
+                    <ItemIcon name={name} />
+                    <div>
+                      <strong>{name}</strong>
+                      <small>{c.merchant}</small>
+                    </div>
+                    <strong>{money(c.totalAmount)}</strong>
+                    <ChevronRight size={16} />
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void preview(task);
+                }}
+              >
+                <label className="label" htmlFor="agent-task">
+                  What should your agent find?
+                </label>
+                <textarea
+                  className="selo-input"
+                  rows={2}
+                  id="agent-task"
+                  onKeyDown={(e) => {
+                    if (
+                      e.key === "Enter" &&
+                      !e.shiftKey &&
+                      !e.nativeEvent.isComposing
+                    ) {
+                      e.preventDefault();
+                      e.currentTarget.form?.requestSubmit();
+                    }
+                  }}
+                  value={task}
+                  maxLength={500}
+                  disabled={loading || !!pending}
+                  onChange={(e) => setTask(e.target.value)}
+                />
+                <div className="chips">
+                  {examples.map((e) => (
+                    <button
+                      key={e.id}
+                      disabled={loading || !!pending}
+                      aria-pressed={task === e.task}
+                      type="button"
+                      onClick={() => setTask(e.task)}
+                    >
+                      {e.title}
+                    </button>
+                  ))}
+                </div>
+                {!pending && (
+                  <button
+                    className="selo-button selo-button-primary w-full"
+                    disabled={loading || !mandate || task.trim().length < 3}
+                  >
+                    {loading ? "Checking…" : "Preview purchase"}{" "}
+                    <ArrowRight size={17} />
+                  </button>
+                )}
+              </form>
+              <div id="result" tabIndex={-1} role="status">
+                {notice && <p className="note">{notice}</p>}
+                {!run &&
+                  evaluation?.status === "PENDING_APPROVAL" &&
+                  evaluation.paypalOrderId &&
+                  data.paypalConfigured && (
+                    <div className="bg-slate-950 rounded-xl mt-4">
+                      <PayPalCheckoutButton
+                        orderId={evaluation.paypalOrderId}
+                        amount={evaluation.amount}
+                        approvalToken={evaluation.approvalToken}
+                      />
+                    </div>
+                  )}
+                {!run && evaluation?.paypalCaptureId && (
+                  <p>PayPal capture · {evaluation.paypalCaptureId}</p>
+                )}
+                {current && run && (
+                  <div className="receipt">
+                    <div className="between">
+                      <h2
+                        className={
+                          "row " +
+                          (blocked
+                            ? "bad"
+                            : allowed || run.finalDecision === "COMPLETED"
+                              ? "good"
+                              : "")
+                        }
+                      >
+                        {blocked ? (
+                          <XCircle />
+                        ) : allowed || run.finalDecision === "COMPLETED" ? (
+                          <CheckCircle2 />
+                        ) : (
+                          <Info />
+                        )}
+                        {blocked
+                          ? "Purchase blocked"
+                          : allowed
+                            ? "Within your rules"
+                            : run.finalDecision
+                                .replaceAll("_", " ")
+                                .toLowerCase()}
+                      </h2>
+                      <span className="muted">{run.source}</span>
+                    </div>
+                    <div className="offer">
+                      <ItemIcon name={run.productName} />
+                      <div>
+                        <strong>{run.productName}</strong>
+                        <small>
+                          {run.merchant} · {run.category}
+                        </small>
+                      </div>
+                      <strong>{money(run.amount)}</strong>
+                    </div>
+                    <p>
+                      {allowed && typeof run.after === "number"
+                        ? "You’d have " +
+                          money(run.after) +
+                          " left after payment."
+                        : evaluation?.reason || run.policyReason}
+                    </p>
+                    {run.mode === "DRY_RUN" && (
+                      <p className="muted">Preview only. No money has moved.</p>
+                    )}
+                    {run.alternatives.length > 0 && (
+                      <div className="mt-4">
+                        <strong>Other stores that pass your rules</strong>
+                        {run.alternatives.map((a) => (
+                          <button
+                            key={a.cartId}
+                            className="offer accent"
+                            disabled={loading}
+                            onClick={() => preview(run.task, a.cartId)}
+                          >
+                            <span>Preview {a.merchant}</span>
+                            <strong>{money(a.amount)}</strong>
+                            <ChevronRight size={16} />
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {allowed && run.review && data.paypalConfigured && (
+                      <button
+                        className="selo-button selo-button-paypal mt-4 w-full"
+                        disabled={loading}
+                        onClick={() => request(run.task, "EXECUTE")}
+                      >
+                        Checkout · {money(run.amount)}
+                      </button>
+                    )}
+                    {run.finalDecision === "PENDING_APPROVAL" &&
+                      data.paypalConfigured &&
+                      run.paypalOrderId && (
+                        <div className="bg-slate-950 rounded-xl mt-4">
+                          <PayPalCheckoutButton
+                            orderId={run.paypalOrderId}
+                            amount={run.amount}
+                            approvalToken={run.approvalToken}
+                          />
+                        </div>
+                      )}
+                    <details>
+                      <summary>Selection and rule checks</summary>
+                      <p>{run.reasoning}</p>
+                      {Object.entries(evaluation?.checks || {}).map(
+                        ([key, check]) => (
+                          <p key={key}>
+                            <strong>
+                              {key.toLowerCase().replaceAll("_", " ")}
+                            </strong>{" "}
+                            ·{" "}
+                            {check?.message === "Pending evaluation"
+                              ? "Skipped"
+                              : check?.message}
+                          </p>
+                        ),
+                      )}
+                      {run.paypalOrderId && (
+                        <p>PayPal order {run.paypalOrderId}</p>
+                      )}
+                      {evaluation?.paypalCaptureId && (
+                        <p>Capture {evaluation.paypalCaptureId}</p>
+                      )}
+                    </details>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </section>
+        <aside className="grid gap-4">
+          <section className="panel between">
+            <div>
+              <h2>{mandate?.name || "Budget"}</h2>
+              <p className="muted">
+                {ruleStatus(mandate) === "ACTIVE"
+                  ? "Remaining budget"
+                  : ruleStatus(mandate)}
+              </p>
+            </div>
+            <strong className="text-2xl">
+              {mandate && money(mandate.weeklyLimit - mandate.spentAmount)}
+            </strong>
+          </section>
+          <Rules mandate={mandate} />
+        </aside>
       </div>
     </ProductShell>
   );

@@ -8,7 +8,7 @@ class SessionError extends Error {
   }
 }
 
-async function ensureDemoSession(accessKey?: string) {
+async function ensureDemoSession() {
   const check = () =>
     fetch("/api/demo/session", { cache: "no-store", credentials: "same-origin" });
   const existing = await check();
@@ -18,7 +18,7 @@ async function ensureDemoSession(accessKey?: string) {
   const created = await fetch("/api/demo/session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ accessKey }),
+    body: "{}",
     cache: "no-store",
     credentials: "same-origin",
   });
@@ -35,10 +35,7 @@ export function DemoAccessGate({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(true);
   const [code, setCode] = useState("");
-  const [accessKey, setAccessKey] = useState("");
-
   function finish() {
-    setAccessKey("");
     setReady(true);
     setBusy(false);
   }
@@ -63,7 +60,7 @@ export function DemoAccessGate({ children }: { children: ReactNode }) {
     if (busy) return;
     setBusy(true);
     try {
-      await ensureDemoSession(accessKey || undefined);
+      await ensureDemoSession();
       finish();
     } catch (error) {
       fail(error);
@@ -72,11 +69,7 @@ export function DemoAccessGate({ children }: { children: ReactNode }) {
 
   if (ready) return <>{children}</>;
 
-  const needsKey = code === "ACCESS_KEY_REQUIRED" || code === "ACCESS_KEY_INVALID";
   const messages: Record<string, string> = {
-    ACCESS_KEY_REQUIRED: "Enter the access key your host shared with you.",
-    ACCESS_KEY_INVALID: "That access key didn’t match. Check it and try again.",
-    DEMO_ACCESS_NOT_CONFIGURED: "Ask the host to configure access for this deployment.",
     COOKIE_UNAVAILABLE: "Allow cookies for this site, then try again.",
   };
   const message = messages[code] || "Allopal couldn’t open your workspace. Try again in a moment.";
@@ -84,29 +77,13 @@ export function DemoAccessGate({ children }: { children: ReactNode }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-white">
       <form onSubmit={submit} className="w-full max-w-md rounded-2xl border border-white/10 bg-white/[0.04] p-6">
-        <h1 className="text-xl font-semibold">Open your Allopal workspace</h1>
+        <h1 className="text-xl font-semibold">Allopal</h1>
         <p id="demo-access-message" role="status" className="mt-2 text-sm leading-6 text-slate-300">
           {busy ? "Connecting to your workspace…" : message}
         </p>
-        {needsKey && (
-          <div className="mt-4">
-            <label htmlFor="demo-access-key" className="text-sm font-medium">Demo access key</label>
-            <input
-              id="demo-access-key"
-              type="password"
-              autoComplete="off"
-              aria-describedby="demo-access-message"
-              aria-invalid={code === "ACCESS_KEY_INVALID"}
-              required
-              value={accessKey}
-              onChange={(event) => setAccessKey(event.target.value)}
-              className="mt-2 w-full rounded-xl border border-slate-500 bg-slate-900 px-3 py-2 text-white"
-            />
-          </div>
-        )}
         {code && (
           <button type="submit" disabled={busy} className="mt-5 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-600 disabled:opacity-60">
-            {needsKey ? "Open workspace" : "Try again"}
+            Try again
           </button>
         )}
       </form>

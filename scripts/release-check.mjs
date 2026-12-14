@@ -27,11 +27,6 @@ add(
   "Use an absolute file:/ path on persistent storage. Verify restart persistence separately.",
 );
 add(
-  "Protected demo entry",
-  process.env.ALLOPAL_DEMO_ACCESS_KEY?.length >= 32,
-  "Set a random access key of at least 32 characters and supply it in private judge testing instructions.",
-);
-add(
   "Sandbox credentials",
   process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET,
   "Set PayPal Sandbox app credentials.",

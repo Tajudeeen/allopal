@@ -8,7 +8,7 @@ Spending mandates before PayPal capture.
 
 Allopal lets an AI agent suggest a purchase while a deterministic server policy controls spending. A person reviews and locks the mandate. The server checks the catalog, merchant, category, validity, revocation, and remaining budget before reserving funds or calling PayPal.
 
-This is a protected, session-isolated hackathon demo. It is not a production account or financial identity system.
+This is a public, session-isolated hackathon demo. It is not a production account or financial identity system.
 
 ## What works in the code
 
@@ -40,7 +40,7 @@ npm run db:deploy
 npm run dev
 ```
 
-Open http://localhost:3000. Local development can leave `ALLOPAL_DEMO_ACCESS_KEY` and `APP_BASE_URL` empty. Opening the demo creates an isolated workspace and its catalog-backed school-shopping mandate. The CLI seed is for the legacy local `demo` workspace, not a substitute for opening a browser session.
+Open http://localhost:3000. Local development can leave `APP_BASE_URL` empty. Opening the demo creates an isolated workspace and its catalog-backed school-shopping mandate. The CLI seed is for the legacy local `demo` workspace, not a substitute for opening a browser session.
 
 Configure these server variables for the external flows:
 
@@ -48,8 +48,6 @@ Configure these server variables for the external flows:
 | --- | --- |
 | `DATABASE_URL` | SQLite file on durable storage |
 | `APP_BASE_URL` | Public HTTPS origin, required for production payment callbacks |
-| `ALLOPAL_DEMO_ACCESS_KEY` | Random access key of at least 32 characters for protected deployments |
-| `ALLOPAL_PUBLIC_DEMO` | Set to `true` to allow anonymous demo sessions when no access key is configured |
 | `PAYPAL_CLIENT_ID` / `PAYPAL_CLIENT_SECRET` | PayPal Sandbox application credentials |
 | `PAYPAL_API_BASE_URL` | Defaults to `https://api-m.sandbox.paypal.com` |
 | `PAYPAL_WEBHOOK_ID` | Registered webhook ID from the same PayPal app and environment |
@@ -58,7 +56,7 @@ Configure these server variables for the external flows:
 | `RECONCILE_TOKEN` | Optional bearer secret for the HTTP scheduler endpoint |
 | `NEXT_PUBLIC_AG_STUDIO_LICENSE_KEY` | Browser-visible AG Studio sponsor/commercial license, set before build |
 
-Generate access and scheduler keys locally with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Never commit `.env` or provider credentials.
+Generate scheduler keys locally with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. Never commit `.env` or provider credentials.
 
 AG Studio 3.0.0 is commercial. Obtain a sponsor trial or commercial license from the [official sponsor page](https://paypalaihackathon.devpost.com/details/aggrid) and ensure it covers judging. Without a license, its evaluation watermark remains visible. The application source is MIT, while dependencies retain their own licenses.
 
@@ -144,7 +142,7 @@ Browser-facing APIs require the HttpOnly demo-session cookie. Mutating browser r
 
 | Route | Method | Purpose |
 | --- | --- | --- |
-| `/api/demo/session` | GET / POST | Check or open a protected session |
+| `/api/demo/session` | GET / POST | Check or create an isolated session |
 | `/api/state` | GET | Current workspace, catalog, decisions, transactions |
 | `/api/mandates/propose` | POST | AI draft, never activates authority |
 | `/api/mandates/lock` | POST | Review/lock in the caller's workspace |
@@ -203,7 +201,7 @@ The deployed health endpoint currently confirms database connectivity. That resp
 
 ## Limits
 
-Demo sessions last 24 hours. Each browser gets an isolated workspace. A configured access key takes precedence over anonymous access on every host. Vercel previews require explicit public demo opt-in or an access key. Their temporary SQLite data can disappear across instances or redeployments. The app blocks new checkout attempts there. Run Sandbox checkout on a persistent host with the recovery worker. This isolates demonstrations but does not establish real customer identity or production account recovery. The catalog is fixed. There is no fulfillment, tax/shipping calculation, refund initiation, subscription management, or automatic operator resolution of `REVIEW_REQUIRED` payments.
+Demo sessions last 24 hours. Each browser gets an isolated workspace. No shared password is required. On Vercel, temporary SQLite data can disappear across instances or redeployments. The app blocks new checkout attempts there. Run Sandbox checkout on a persistent host with the recovery worker. This isolates demonstrations but does not establish real customer identity or production account recovery. The catalog is fixed. There is no fulfillment, tax/shipping calculation, refund initiation, subscription management, or automatic operator resolution of `REVIEW_REQUIRED` payments.
 
 Groq structures intent, selects catalog candidates, and explains recorded outcomes. It never receives PayPal credentials or an authorization tool. Insights totals cover all records in the current workspace, separated by currency. Detail tables show the latest 500 records per type, while the analyst sees summary totals and the latest 50 of each type. AI answers are advisory text, and evidence IDs are checked rather than independently proving every claim. Production payment operations need a separate identity, compliance, operational, and fulfillment design.
 

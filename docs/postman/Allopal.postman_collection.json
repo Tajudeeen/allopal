@@ -2,7 +2,7 @@
   "info": {
     "name": "Allopal API",
     "_postman_id": "allopal-paypal-ai-hackathon",
-    "description": "Protected Allopal demo API. Start a session, use its cookie jar, and fetch State to set the workspace mandate ID. Set accessKey locally and never export secrets with the collection.",
+    "description": "Allopal demo API. Start a session, use its cookie jar, and fetch State to set the workspace mandate ID.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -33,10 +33,6 @@
     {
       "key": "idempotencyKey",
       "value": "allopal-postman-demo-001"
-    },
-    {
-      "key": "accessKey",
-      "value": ""
     }
   ],
   "item": [
@@ -61,7 +57,7 @@
         "url": "{{baseUrl}}/api/demo/session",
         "body": {
           "mode": "raw",
-          "raw": "{\"accessKey\": \"{{accessKey}}\"}"
+          "raw": "{}"
         }
       }
     },

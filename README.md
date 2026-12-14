@@ -4,7 +4,7 @@
 
 <p align="center"><img src="public/logo.png" width="130" alt="Allopal logo" /></p>
 
-Spending mandates before PayPal capture.
+Give a shopping agent a $40 school budget. Can it buy an $18 notebook bundle? What stops it from ordering a gaming headset?
 
 Allopal lets an AI agent suggest a purchase while a deterministic server policy controls spending. A person reviews and locks the mandate. The server checks the catalog, merchant, category, validity, revocation, and remaining budget before reserving funds or calling PayPal.
 
@@ -62,7 +62,7 @@ Generate access and scheduler keys locally with `node -e "console.log(require('c
 
 AG Studio 3.0.0 is commercial. Obtain a sponsor trial or commercial license from the [official sponsor page](https://paypalaihackathon.devpost.com/details/aggrid) and ensure it covers judging. Without a license, its evaluation watermark remains visible. The application source is MIT, while dependencies retain their own licenses.
 
-Manual catalog authorization works without AI credentials. External features return configuration errors when their provider is missing. New checkout attempts require the PayPal Sandbox endpoint.
+Without Groq credentials, shopping requests use a local keyword matcher. The preview names the selector that actually ran. Other AI features require Groq. The matcher can miss intent, so always inspect the item before checkout. New checkout attempts require the PayPal Sandbox endpoint.
 
 ## Verification
 
@@ -172,12 +172,18 @@ The Postman collection in `docs/postman` includes session setup. Use the returne
 Open `/judge` for the in-app steps and configuration status. See [submission and sponsor evidence](docs/SUBMISSION.md) for the official requirements, tools statement draft, and recording outline. Provider configuration is not proof of a successful external run.
 
 1. Start a fresh workspace and review the $40 School Shopping mandate.
-2. Dry-run Case B, the $90 gaming headset. Check the category denial and confirm the ledger shows no PayPal order.
-3. On a persistent host with Sandbox checkout available, execute Case A, the $18 notebook bundle, and approve it with a Sandbox buyer account. Match the ledger capture ID to PayPal Sandbox, then dry-run Case C and verify the $25 cart is denied against $22 remaining.
+2. In the console choose “buy me a gaming headset” and click **Preview purchase**. Check the $90 price, category denial and absence of a PayPal order. Change the request to “find the notebook bundle under $20” and preview again. Confirm the $18 bundle, $40 available and $22 projected. Check the selector label before attributing a result to Groq.
+3. On a persistent host with Sandbox checkout available, click **Checkout · $18.00** on that preview and approve it with a Sandbox buyer account. Match the ledger capture ID to PayPal Sandbox, then dry-run Case C and verify the $25 cart is denied against $22 remaining.
 4. On a policy-only preview, dry-run Case A to see it allowed with $40 still available. Revoke the mandate and repeat Case A to see the same cart denied.
 5. Inspect the ledger and export workspace evidence. If Groq is configured, ask Insights why the headset was denied and inspect the cited decision.
 
 See [sandbox verification](docs/SANDBOX_VERIFICATION.md) for the remaining external checks. The repository is public. A public demo video and the final submission remain release tasks.
+
+## What the preview guarantees
+
+The console filters catalog prices for common English limits such as “under $18” (exclusive) and “at most $18” (inclusive). A price alone cannot give an item a positive keyword score. These patterns cover a subset of natural language. The locked mandate remains the spending control.
+
+An allowed preview returns the cart ID and a fingerprint of the workspace, mandate ID, request and cart contents. The console sends both at checkout. The server compares them against current records and skips a second model selection. A mismatch returns HTTP 409. A matching preview still requires a fresh policy check and budget reservation. The fingerprint is a consistency check and grants no authority. Direct API clients can still request one-step execution without a preview.
 
 ## Production path
 

@@ -41,12 +41,10 @@ export default function ConsolePage() {
               agent commerce console
             </span>
             <h1 className="mt-4 max-w-4xl text-4xl font-semibold tracking-[-0.04em] text-slate-950 sm:text-5xl">
-              this is where an agent request becomes a payment decision.
+              What can your agent buy?
             </h1>
             <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-600">
-              Give an AI agent a natural-language shopping task. The agent
-              selects a real server-side cart, then Allopal makes the
-              authorization decision before PayPal can move money.
+              Try a notebook bundle and a gaming headset against the same school budget. See which one can reach PayPal and why.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -62,7 +60,7 @@ export default function ConsolePage() {
         </section>
 
         {notice && (
-          <div className="rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-900">
+          <div role="status" className="rounded-2xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm font-medium text-blue-900">
             {notice}
           </div>
         )}
@@ -76,7 +74,7 @@ export default function ConsolePage() {
                 <span className="h-3 w-3 rounded-full bg-[#27c93f]" />
               </div>
               <span className="text-xs font-mono font-semibold text-slate-600">
-                allopal-runtime / commerce-session
+                {mandate ? `${mandate.name} · ${mandate.status} · $${((mandate.weeklyLimit - mandate.spentAmount) / 100).toFixed(2)} remaining` : "Agent console"}
               </span>
             </div>
             <span

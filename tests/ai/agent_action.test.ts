@@ -66,7 +66,7 @@ describe("Allopal guarded AI agent action", () => {
     expect(selection.cartId).toBe("cart-case-b");
   });
 
-  it("uses a bounded catalog fallback when Gemini is unavailable", () => {
+  it("uses a bounded catalog fallback when Groq is unavailable", () => {
     const catalog = [
       {
         cartId: "cart-case-a",
@@ -91,10 +91,54 @@ describe("Allopal guarded AI agent action", () => {
     );
 
     expect(selection.cartId).toBe("cart-case-a");
+    expect(selection.source).toBe("Local matcher");
+    expect(() => selectCartDeterministically("notebook under $18", catalog)).toThrow("AGENT_NO_CATALOG_MATCH");
+    expect(selectCartDeterministically("notebook at most $18", catalog).cartId).toBe("cart-case-a");
+    expect(() => selectCartDeterministically("telescope under $20", catalog)).toThrow("AGENT_NO_CATALOG_MATCH");
     expect(selection.reason).toContain("Groq unavailable");
     expect(() =>
       selectCartDeterministically("find me something unusual", catalog),
     ).toThrow("AGENT_NO_CATALOG_MATCH");
+  });
+
+  it("rejects a provider pick outside the price ceiling before payment", async () => {
+    const order = vi.spyOn(payPalClient, "createOrder");
+    const response = await POST(createRequest({
+      task: "gaming headset under $20", mode: "EXECUTE", idempotencyKey: "price-limit-test",
+    }));
+    expect(response.status).toBe(422);
+    expect((await response.json()).error).toBe("AGENT_NO_CATALOG_MATCH");
+    expect(order).not.toHaveBeenCalled();
+  });
+
+  it("blocks changed reviews and rechecks the budget without another model call", async () => {
+    const task = "buy the notebook bundle";
+    const preview = await (await POST(createRequest({ task }))).json();
+    expect(preview.agent.source).toBe("Groq");
+    expect(preview.result.remainingBudgetAfter).toBe(2200);
+    const order = vi.spyOn(payPalClient, "createOrder");
+    const review = preview.agent.review;
+    const execute = { task, mode: "EXECUTE", idempotencyKey: "review-check-001", review };
+    for (const change of [
+      { task: "buy a headset" },
+      { review: { ...review, cartId: "cart-case-c" } },
+      { review: { ...review, fingerprint: "0".repeat(64) } },
+    ]) {
+      const res = await POST(createRequest({ ...execute, ...change }));
+      expect(res.status).toBe(409);
+      expect((await res.json()).error).toBe("REVIEW_CHANGED");
+    }
+    const where = { id: preview.authority.mandateId };
+    try {
+      await prisma.mandate.update({ where, data: { spentAmount: 3000 } });
+      const res = await POST(createRequest(execute));
+      expect(res.status).toBe(403);
+      expect((await res.json()).result.status).toBe("DENIED");
+      expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+      expect(order).not.toHaveBeenCalled();
+    } finally {
+      await prisma.mandate.update({ where, data: { spentAmount: 0 } });
+    }
   });
 
   it("runs the selected cart through the deterministic policy boundary", async () => {
@@ -149,9 +193,12 @@ describe("Allopal guarded AI agent action", () => {
         status: "COMPLETED",
       });
 
+    const task = "buy a notebook for me";
+    const preview = await (await POST(createRequest({ task }))).json();
     const response = await POST(
       createRequest({
-        task: "buy a notebook for me",
+        task,
+        review: preview.agent.review,
         mode: "EXECUTE",
         idempotencyKey: "agent-test-key-002",
       }),

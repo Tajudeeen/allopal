@@ -49,7 +49,7 @@ export default function JudgePage() {
     },
     {
       title: "Block the $90 gaming headset",
-      action: "Select Case B in the catalog and click Dry-Run Policy Gate.",
+      action: "Choose “buy me a gaming headset” and click Preview purchase. Check which selector ran.",
       expected: "The category check denies the request. The ledger records a denial with no PayPal order.",
       href: "/console",
       link: "Test the headset",
@@ -57,8 +57,8 @@ export default function JudgePage() {
     {
       title: canCheckout ? "Capture the $18 notebook bundle" : "Check the $18 notebook bundle",
       action: canCheckout
-        ? "Select Case A, click Execute PayPal Payment, and approve with a PayPal Sandbox buyer account."
-        : "Select Case A and click Dry-Run Policy Gate.",
+        ? "Preview “find the notebook bundle under $20”. Confirm the $18 bundle and $22 projected balance, then click Checkout and approve with a PayPal Sandbox buyer account."
+        : "Preview “find the notebook bundle under $20” and compare the projected balance with the available amount.",
       expected: canCheckout
         ? "Confirm a capture ID in the ledger and $22 available on the mandate before continuing."
         : "The policy allows the purchase. The dry-run records a decision and leaves the available budget at $40.",
@@ -102,6 +102,13 @@ export default function JudgePage() {
                 ? workspace.checkoutUnavailable ?? "PayPal Sandbox checkout is available. Use a Sandbox buyer account for the capture step."
                 : "Checking workspace and checkout availability…"}
           </p>
+          {workspace && (
+            <p className="mt-2 text-sm text-slate-600">
+              {workspace.aiConfigured
+                ? "Groq is configured. Check the preview label to confirm which selector actually ran."
+                : "Local catalog matching is active. Set GROQ_API_KEY to try AI selection."}
+            </p>
+          )}
           {mandate && (
             <p className="mt-2 text-sm font-semibold text-slate-950">
               {mandate.name} · {mandate.status.toLowerCase()} · {money.format((mandate.weeklyLimit - mandate.spentAmount) / 100)} available

@@ -91,6 +91,11 @@ interface RuntimeState {
 }
 
 export interface AgentRunState {
+  source: string;
+  review?: { cartId: string; fingerprint: string };
+  policyReason?: string;
+  before?: number;
+  after?: number;
   task: string;
   mode: "DRY_RUN" | "EXECUTE";
   selectedCartId: string;
@@ -224,6 +229,14 @@ export function useAllopalRuntime() {
       setNotice(null);
 
       try {
+        const review = mode === "EXECUTE" ? agentRun?.review : undefined;
+        if (mode === "EXECUTE" && (!review || agentRun?.task !== task.trim())) {
+          throw new Error("Preview this request before starting checkout.");
+        }
+        if (mode === "DRY_RUN") {
+          setAgentRun(null);
+          setEvaluation(null);
+        }
         const scope = `agent:${task.trim()}`;
         const idempotencyKey =
           mode === "EXECUTE" ? operationKey(scope) : undefined;
@@ -234,7 +247,7 @@ export function useAllopalRuntime() {
               "Content-Type": "application/json",
               ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
             },
-            body: JSON.stringify({ task, mode }),
+            body: JSON.stringify({ task, mode, review }),
             credentials: "same-origin",
           });
 
@@ -272,6 +285,11 @@ export function useAllopalRuntime() {
           result.status || data.authority?.finalDecision || "UNKNOWN";
 
         setAgentRun({
+          source: review ? agentRun!.source : data.agent.source,
+          review: data.agent.review,
+          policyReason: result.reason || result.message,
+          before: result.remainingBudgetBefore,
+          after: result.remainingBudgetAfter,
           task: data.agent.task,
           mode,
           selectedCartId: data.agent.selectedCartId,
@@ -279,7 +297,7 @@ export function useAllopalRuntime() {
           amount: data.agent.amount,
           merchant: data.agent.merchant,
           category: data.agent.category,
-          reasoning: data.agent.reasoning,
+          reasoning: review ? agentRun!.reasoning : data.agent.reasoning,
           finalDecision,
           paypalCalled: Boolean(result.paypalCalled),
           attemptId: result.attemptId,
@@ -333,7 +351,7 @@ export function useAllopalRuntime() {
         setLoading(false);
       }
     },
-    [loadState],
+    [loadState, agentRun],
   );
 
   const handleRevokeMandate = useCallback(

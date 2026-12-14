@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 const schema = z.object({
   task: z.string().trim().min(3).max(500),
   mode: z.enum(["DRY_RUN", "EXECUTE"]).default("DRY_RUN"),
+  review: z.object({ cartId: z.string().min(1), fingerprint: z.string().length(64) }).optional(),
   idempotencyKey: z.string().min(8).max(200).optional(),
 });
 export async function POST(req: NextRequest) {
@@ -90,10 +91,13 @@ export async function POST(req: NextRequest) {
       merchant: cart.merchant,
       category: cart.items[0]?.product.category || "Unknown",
     }));
-    const selection = prior
+    const review = mode === "EXECUTE" ? parsed.data.review : undefined;
+    const pinnedId = prior?.cartId ?? review?.cartId;
+    const selection = pinnedId
       ? {
-          cartId: prior.cartId,
-          reason: "Resuming the original agent purchase.",
+          cartId: pinnedId,
+          source: prior ? "Original order" : "Reviewed cart",
+          reason: prior ? "Resuming the original agent purchase." : "Using the cart you reviewed without asking the agent to choose again.",
         }
       : await selectCartForAgent(task, catalog);
     const cart = carts.find((cart) => cart.id === selection.cartId);
@@ -102,6 +106,19 @@ export async function POST(req: NextRequest) {
         { error: "AGENT_CART_NOT_FOUND" },
         { status: 422 },
       );
+    // A consistency check only. beginPayment still authorizes from current DB records.
+    const fingerprint = createHash("sha256")
+      .update(JSON.stringify([workspaceId, mandate.id, taskHash, cart.id, cart.merchant,
+        cart.totalAmount, cart.items.map(({ product, quantity, price }) =>
+          [product.id, product.name, product.category, product.merchant, product.price, quantity, price]
+        ).sort()]))
+      .digest("hex");
+    if (review && (review.cartId !== cart.id || review.fingerprint !== fingerprint)) {
+      return NextResponse.json({
+        error: "REVIEW_CHANGED",
+        message: "The request, cart or spending mandate changed. Preview the purchase again.",
+      }, { status: 409 });
+    }
     let result: Record<string, unknown>;
     let status = 200;
     if (mode === "EXECUTE") {
@@ -142,6 +159,9 @@ export async function POST(req: NextRequest) {
           merchant: cart.merchant,
           category: cart.items[0]?.product.category,
           reasoning: selection.reason,
+          source: selection.source,
+          review: mode === "DRY_RUN" && result.status === "ALLOWED"
+            ? { cartId: cart.id, fingerprint } : undefined,
         },
         authority: {
           mandateId: mandate.id,
@@ -156,6 +176,12 @@ export async function POST(req: NextRequest) {
       { status },
     );
   } catch (error) {
+    if (error instanceof Error && error.message === "AGENT_NO_CATALOG_MATCH") {
+      return NextResponse.json({
+        error: error.message,
+        message: "No catalog match for that request and price. Try a different item or limit.",
+      }, { status: 422 });
+    }
     return accessResponse(error);
   }
 }

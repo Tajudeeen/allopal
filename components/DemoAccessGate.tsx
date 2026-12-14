@@ -26,7 +26,14 @@ async function ensureDemoSession() {
     const payload = await created.json().catch(() => ({}));
     throw new SessionError(payload.error || "SESSION_UNAVAILABLE");
   }
-  if (!(await check()).ok) throw new SessionError("COOKIE_UNAVAILABLE");
+  // Retry reads only. A second POST would create another workspace.
+  for (const delay of [0, 350, 1000]) {
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+    const confirmed = await check().catch(() => null);
+    if (confirmed?.ok) return;
+    if (confirmed?.status === 403) break;
+  }
+  throw new SessionError("SESSION_UNAVAILABLE");
 }
 
 let bootstrap: Promise<void> | undefined;
@@ -69,10 +76,7 @@ export function DemoAccessGate({ children }: { children: ReactNode }) {
 
   if (ready) return <>{children}</>;
 
-  const messages: Record<string, string> = {
-    COOKIE_UNAVAILABLE: "Allow cookies for this site, then try again.",
-  };
-  const message = messages[code] || "Allopal couldn’t open your workspace. Try again in a moment.";
+  const message = "Allopal couldn’t open your workspace. Check that cookies are allowed and try again.";
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6 text-white">

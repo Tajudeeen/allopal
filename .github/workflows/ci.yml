@@ -130,7 +130,6 @@ jobs:
         run: |
           docker run -d --name allopal-ci \
             -e DATABASE_URL=file:/data/ci.db \
-            -e ALLOPAL_DEMO_ACCESS_KEY=allopal-ci-only-key-00000000000000 \
             -e PAYPAL_CLIENT_ID=ci \
             -e PAYPAL_CLIENT_SECRET=ci \
             -p 3000:3000 allopal:ci
@@ -145,15 +144,14 @@ jobs:
           docker logs allopal-ci
           exit 1
 
-      - name: Smoke test protected workspace
+      - name: Smoke test isolated workspace
         run: |
           origin=http://localhost:3000
           curl -fsS "$origin/console" >/dev/null
-          status=$(curl -sS -o /dev/null -w '%{http_code}' -H "Origin: $origin" \
-            -H 'Content-Type: application/json' -d '{}' "$origin/api/demo/session")
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "$origin/api/state")
           test "$status" = 401
           curl -fsS -c cookies.txt -H "Origin: $origin" -H 'Content-Type: application/json' \
-            -d '{"accessKey":"allopal-ci-only-key-00000000000000"}' "$origin/api/demo/session"
+            -d '{}' "$origin/api/demo/session"
           curl -fsS -b cookies.txt "$origin/api/state" | node -e '
             const state = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
             if (!state.mandate || !state.carts.length) process.exit(1);

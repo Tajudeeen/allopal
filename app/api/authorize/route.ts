@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
 
     // 3. Server loads authoritative cart and product prices from database
     const cart = await prisma.cart.findUnique({
-      where: { id: cartId },
+      where: { id: cartId, active: true },
       include: {
         items: {
           include: {

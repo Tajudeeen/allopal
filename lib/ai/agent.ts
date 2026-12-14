@@ -45,7 +45,7 @@ function taskTerms(task: string) {
 }
 
 // Apply explicit dollar ceilings before either selector sees the catalog.
-function withinRequest(task: string, catalog: AgentCatalogItem[]) {
+export function withinRequest(task: string, catalog: AgentCatalogItem[]) {
   let ceiling = Number.MAX_SAFE_INTEGER;
   for (const match of task.matchAll(/\b(under|below|less than|max(?:imum)?|within|up to|at most|no more than)\s*\$?\s*(\d[\d,]*(?:\.\d+)?)/gi)) {
     const value = match[2].replace(/,$/, "");
@@ -69,15 +69,16 @@ export function selectCartDeterministically(
       const product = item.productName.toLowerCase();
       const category = item.category.toLowerCase();
       const merchant = item.merchant.toLowerCase();
+      const words = product.split(/[^a-z0-9]+/);
       const score = terms.reduce((total, term) => {
-        if (product.includes(term)) return total + 4;
+        if (words.some(word => word === term || word + "s" === term || word === term + "s")) return total + 4;
         if (category.includes(term)) return total + 3;
-        if (merchant.includes(term)) return total + 1;
         return total;
       }, 0);
-      return { item, score };
+      const merchantMatch = score > 0 && task.toLowerCase().includes(merchant);
+      return { item, score: score + Number(merchantMatch) };
     })
-    .sort((a, b) => b.score - a.score);
+    .sort((a, b) => b.score - a.score || a.item.amount - b.item.amount);
 
   const best = ranked[0];
   if (!best || best.score <= 0) {

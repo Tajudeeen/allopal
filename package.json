@@ -16,6 +16,7 @@
     "prisma:seed": "node --import tsx prisma/seed.ts",
     "demo:reset": "node --import tsx prisma/seed.ts",
     "db:deploy": "node scripts/db-deploy.mjs",
+    "catalog:sync": "node --import tsx scripts/catalog-sync.ts",
     "worker": "node --import tsx scripts/reconcile.ts",
     "worker:once": "node --import tsx scripts/reconcile.ts --once",
     "release:check": "node scripts/release-check.mjs"

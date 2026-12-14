@@ -92,6 +92,7 @@ interface RuntimeState {
 
 export interface AgentRunState {
   source: string;
+  alternatives: { cartId: string; merchant: string; amount: number }[];
   review?: { cartId: string; fingerprint: string };
   policyReason?: string;
   before?: number;
@@ -224,7 +225,7 @@ export function useAllopalRuntime() {
   );
 
   const handleAgentRequest = useCallback(
-    async (task: string, mode: "DRY_RUN" | "EXECUTE") => {
+    async (task: string, mode: "DRY_RUN" | "EXECUTE", preferredCartId?: string) => {
       setLoading(true);
       setNotice(null);
 
@@ -247,7 +248,7 @@ export function useAllopalRuntime() {
               "Content-Type": "application/json",
               ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
             },
-            body: JSON.stringify({ task, mode, review }),
+            body: JSON.stringify({ task, mode, review, preferredCartId }),
             credentials: "same-origin",
           });
 
@@ -285,6 +286,7 @@ export function useAllopalRuntime() {
           result.status || data.authority?.finalDecision || "UNKNOWN";
 
         setAgentRun({
+          alternatives: data.agent.alternatives ?? [],
           source: review ? agentRun!.source : data.agent.source,
           review: data.agent.review,
           policyReason: result.reason || result.message,

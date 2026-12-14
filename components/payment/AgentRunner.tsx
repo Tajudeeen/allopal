@@ -17,7 +17,7 @@ import type { AgentRunState } from "@/hooks/useAllopalRuntime";
 const usd = (cents: number) => "$" + (cents / 100).toFixed(2);
 
 interface AgentRunnerProps {
-  onRunAgent: (task: string, mode: "DRY_RUN" | "EXECUTE") => Promise<void>;
+  onRunAgent: (task: string, mode: "DRY_RUN" | "EXECUTE", preferredCartId?: string) => Promise<void>;
   checkoutEnabled: boolean;
   loading: boolean;
   agentRun: AgentRunState | null;
@@ -26,7 +26,7 @@ interface AgentRunnerProps {
 const examples = [
   "buy me a gaming headset",
   "find the notebook bundle under $20",
-  "find the deluxe notebook set",
+  "find the cheapest black pen pack under $5",
 ];
 
 export function AgentRunner({
@@ -206,6 +206,21 @@ export function AgentRunner({
                 {task.trim() !== agentRun.task && (
                   <p className="mt-2 text-amber-200">Your request changed. Preview it again to update this result.</p>
                 )}
+              </div>
+            )}
+
+            {task.trim() === agentRun.task && agentRun.alternatives.length > 0 && (
+              <div className="mt-4 text-xs text-slate-200">
+                <p className="font-semibold">Other stores that pass your rules for this item</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {agentRun.alternatives.map(offer => (
+                    <button type="button" key={offer.cartId} disabled={loading}
+                      onClick={() => void onRunAgent(agentRun.task, "DRY_RUN", offer.cartId)}
+                      className="selo-button selo-button-secondary">
+                      Preview {offer.merchant} · {usd(offer.amount)}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 

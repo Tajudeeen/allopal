@@ -1,0 +1,4 @@
+[
+  { "sku": "math-01", "name": "Geometry Kit", "merchant": "Paper & Pencil", "category": "School Supplies", "priceCents": 1495 },
+  { "sku": "math-02", "name": "Scientific Calculator", "merchant": "Campus Books", "category": "Electronics", "priceCents": 2600 }
+]

@@ -117,7 +117,7 @@ export async function beginPayment(
           where: { id: mandateId, workspaceId },
         });
         const cart = await db.cart.findUnique({
-          where: { id: cartId },
+          where: { id: cartId, active: true },
           include: { items: { include: { product: true } } },
         });
         const decision = evaluateMandate(mandate, cart);

@@ -49,27 +49,15 @@ export function AgentConsole({
     carts[0]?.id || "cart-case-a"
   );
 
-  const selectedCart = carts.find((c) => c.id === selectedCartId) || carts[0];
-
-  // Map carts to canonical demo test cases
-  const caseMap: Record<string, { label: string; desc: string }> = {
-    "cart-case-a": {
-      label: "Case A: Notebook Bundle",
-      desc: "Campus Books • School Supplies • Within Budget",
-    },
-    "cart-case-b": {
-      label: "Case B: Gaming Headset",
-      desc: "Campus Books • Electronics (Disallowed Category)",
-    },
-    "cart-case-c": {
-      label: "Case C: Deluxe Notebook",
-      desc: "Campus Books • School Supplies • Exceeds Remaining",
-    },
-    "cart-case-d": {
-      label: "Case D: Pocket Notebook",
-      desc: "Campus Books • School Supplies • Revocation Test",
-    },
-  };
+  const [query, setQuery] = useState("");
+  const [lowFirst, setLowFirst] = useState(false);
+  const visible = carts.filter(cart => {
+    const text = [cart.merchant, ...cart.items.flatMap(item =>
+      [item.product.name, item.product.category])].join(" ").toLowerCase();
+    return query.trim().toLowerCase().split(/\s+/).every(word => text.includes(word));
+  });
+  if (lowFirst) visible.sort((a, b) => a.totalAmount - b.totalAmount);
+  const selectedCart = visible.find(c => c.id === selectedCartId);
 
   return (
     <div
@@ -96,23 +84,33 @@ export function AgentConsole({
               isDark ? "text-white" : "text-slate-900"
             }`}
           >
-            AI Agent Payment Console
+            Compare catalog offers
           </h2>
           <p
             className={`text-xs ${
               isDark ? "text-slate-400" : "text-slate-500"
             }`}
           >
-            Autonomous agent proposes a purchase; authorization engine enforces locked mandate
+            Choose an offer to check it manually against your spending rules.
           </p>
         </div>
       </div>
 
-      {/* Primary Scenario Selectors */}
+      <div className="mb-4 flex flex-wrap items-center gap-3 text-xs">
+        <input className="selo-input min-w-0 flex-auto rounded-xl px-3 py-2"
+          aria-label="Search catalog" placeholder="Search by item, store or category"
+          value={query} onChange={event => setQuery(event.target.value)} />
+        <button type="button" aria-pressed={lowFirst} onClick={() => setLowFirst(!lowFirst)}
+          className="selo-button selo-button-secondary">
+          {lowFirst ? "Lowest price first ✓" : "Lowest price first"}
+        </button>
+        <span role="status">{visible.length} of {carts.length} offers</span>
+      </div>
+      {visible.length === 0 && <p className="mb-4 text-sm">No offers found. Try a different search.</p>}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">
-        {carts.map((cart) => {
-          const meta = caseMap[cart.id] || {
-            label: cart.id,
+        {visible.map((cart) => {
+          const meta = {
+            label: cart.items.map(item => item.product.name).join(", "),
             desc: `${cart.merchant} • ${cart.items[0]?.product?.category || ""}`,
           };
           const isSelected = selectedCart?.id === cart.id;
@@ -120,6 +118,7 @@ export function AgentConsole({
           return (
             <button
               key={cart.id}
+              aria-pressed={isSelected}
               onClick={() => setSelectedCartId(cart.id)}
               className={`selo-inner-card p-3 rounded-[18px] text-left border transition-all ${
                 isSelected
@@ -243,7 +242,7 @@ export function AgentConsole({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button
           onClick={() => selectedCart && onAuthorize(selectedCart.id)}
-          disabled={loading || !mandateId}
+          disabled={loading || !mandateId || !selectedCart}
           className={`selo-button selo-button-secondary w-full disabled:opacity-50 ${
             isDark
               ? "bg-slate-800 hover:bg-slate-700 border-slate-700 text-white"
@@ -256,7 +255,7 @@ export function AgentConsole({
 
         <button
           onClick={() => selectedCart && onExecutePayment(selectedCart.id)}
-          disabled={!checkoutEnabled || loading || !mandateId}
+          disabled={!checkoutEnabled || loading || !mandateId || !selectedCart}
           className="selo-button selo-button-paypal w-full disabled:opacity-50"
         >
           <span>Execute PayPal Payment</span>

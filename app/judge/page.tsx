@@ -48,6 +48,13 @@ export default function JudgePage() {
       link: "Review mandate",
     },
     {
+      title: "Compare the same item at three stores",
+      action: "Preview “find the cheapest black pen pack under $5”. Compare the provider label, merchant and price, then preview Paper & Pencil if offered.",
+      expected: "The $3 Corner Shop offer is outside the mandate. Paper & Pencil passes at $4.25. No money moves when you switch previews.",
+      href: "/console",
+      link: "Compare pen prices",
+    },
+    {
       title: "Block the $90 gaming headset",
       action: "Choose “buy me a gaming headset” and click Preview purchase. Check which selector ran.",
       expected: "The category check denies the request. The ledger records a denial with no PayPal order.",
@@ -68,14 +75,14 @@ export default function JudgePage() {
     canCheckout
       ? {
           title: "Reject the $25 cart after capture",
-          action: "Once the ledger shows the $18 capture, select Case C and click Dry-Run Policy Gate.",
+          action: "Once the ledger shows the $18 capture, select Deluxe Notebook Set and click Dry-Run Policy Gate.",
           expected: "The budget check denies the $25 cart against $22 of remaining authority.",
           href: "/console",
           link: "Check the remaining budget",
         }
       : {
           title: "Revoke the mandate and retry",
-          action: "Revoke the seeded mandate, then go back to the console and dry-run Case A again.",
+          action: "Revoke the seeded mandate, then go back to the console and dry-run Notebook Bundle again.",
           expected: "The same notebook bundle is denied because the mandate was revoked. To repeat the walkthrough, start a fresh workspace.",
           href: "/mandate",
           link: "Open mandate controls",
@@ -90,7 +97,7 @@ export default function JudgePage() {
             What can an agent buy with $40?
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-7 text-slate-600">
-            Try two carts against the same spending mandate. Check each decision in the ledger and see how a Sandbox capture affects the remaining budget.
+            Compare offers against the same spending mandate. Check each decision in the ledger and see how a Sandbox capture affects the remaining budget.
           </p>
         </header>
 

@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod/v3";
 import { prisma } from "@/lib/db/prisma";
-import { selectCartForAgent } from "@/lib/ai/agent";
+import { selectCartForAgent, withinRequest } from "@/lib/ai/agent";
 import { evaluateMandate } from "@/lib/policy/engine";
 import { beginPayment } from "@/lib/payments/lifecycle";
 import {
@@ -15,6 +15,7 @@ export const dynamic = "force-dynamic";
 const schema = z.object({
   task: z.string().trim().min(3).max(500),
   mode: z.enum(["DRY_RUN", "EXECUTE"]).default("DRY_RUN"),
+  preferredCartId: z.string().min(1).max(100).optional(),
   review: z.object({ cartId: z.string().min(1), fingerprint: z.string().length(64) }).optional(),
   idempotencyKey: z.string().min(8).max(200).optional(),
 });
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
         { status: 400 },
       );
     const taskHash = createHash("sha256").update(task).digest("hex");
-    const prior = key
+    const prior = mode === "EXECUTE" && key
       ? await prisma.idempotencyRecord.findUnique({
           where: {
             key: createHash("sha256")
@@ -79,6 +80,7 @@ export async function POST(req: NextRequest) {
     if (!mandate)
       return NextResponse.json({ error: "MANDATE_NOT_FOUND" }, { status: 404 });
     const carts = await prisma.cart.findMany({
+      where: prior ? { id: prior.cartId } : { active: true },
       orderBy: { createdAt: "asc" },
       include: { items: { include: { product: true } } },
     });
@@ -92,18 +94,23 @@ export async function POST(req: NextRequest) {
       category: cart.items[0]?.product.category || "Unknown",
     }));
     const review = mode === "EXECUTE" ? parsed.data.review : undefined;
-    const pinnedId = prior?.cartId ?? review?.cartId;
+    const preferred = mode === "DRY_RUN" ? parsed.data.preferredCartId : undefined;
+    const candidates = withinRequest(task, catalog);
+    if (preferred && !candidates.some(item => item.cartId === preferred)) {
+      return NextResponse.json({ error: "OFFER_UNAVAILABLE", message: "Preview this request again to see current offers." }, { status: 422 });
+    }
+    const pinnedId = prior?.cartId ?? review?.cartId ?? preferred;
     const selection = pinnedId
       ? {
           cartId: pinnedId,
-          source: prior ? "Original order" : "Reviewed cart",
-          reason: prior ? "Resuming the original agent purchase." : "Using the cart you reviewed without asking the agent to choose again.",
+          source: preferred ? "Your selection" : prior ? "Original order" : "Reviewed cart",
+          reason: preferred ? "You chose this merchant for a fresh policy check." : prior ? "Resuming the original agent purchase." : "Using the cart you reviewed without asking the agent to choose again.",
         }
       : await selectCartForAgent(task, catalog);
     const cart = carts.find((cart) => cart.id === selection.cartId);
     if (!cart)
       return NextResponse.json(
-        { error: "AGENT_CART_NOT_FOUND" },
+        { error: "AGENT_CART_NOT_FOUND", message: "This offer is no longer available. Preview your request again." },
         { status: 422 },
       );
     // A consistency check only. beginPayment still authorizes from current DB records.
@@ -119,6 +126,15 @@ export async function POST(req: NextRequest) {
         message: "The request, cart or spending mandate changed. Preview the purchase again.",
       }, { status: 409 });
     }
+    // Compare only offers with identical names, quantities and categories.
+    // A suggested switch always needs another preview and explicit checkout.
+    const selected = catalog.find(item => item.cartId === cart.id)!;
+    const alternatives = mode === "DRY_RUN" ? candidates
+      .filter(item => item.cartId !== cart.id && item.productName === selected.productName &&
+        item.category === selected.category && item.merchant !== selected.merchant)
+      .filter(item => evaluateMandate(mandate, carts.find(c => c.id === item.cartId)!).status === "ALLOWED")
+      .sort((a, b) => a.amount - b.amount)
+      .slice(0, 3) : [];
     let result: Record<string, unknown>;
     let status = 200;
     if (mode === "EXECUTE") {
@@ -152,9 +168,9 @@ export async function POST(req: NextRequest) {
       {
         agent: {
           task,
+          alternatives,
           selectedCartId: cart.id,
-          productName: catalog.find((item) => item.cartId === cart.id)
-            ?.productName,
+          productName: selected.productName,
           amount: cart.totalAmount,
           merchant: cart.merchant,
           category: cart.items[0]?.product.category,

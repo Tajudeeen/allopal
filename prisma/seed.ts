@@ -66,6 +66,11 @@ export async function seed(workspaceId = "demo", protectPending = false) {
           merchant: "Paper & Pencil",
           category: "School Supplies",
         },
+        ...[
+          { id: "prod-pens-campus", merchant: "Campus Books", price: 650 },
+          { id: "prod-pens-paper", merchant: "Paper & Pencil", price: 425 },
+          { id: "prod-pens-corner", merchant: "Corner Shop", price: 300 },
+        ].map(offer => ({ ...offer, name: "Black Pen Pack", category: "School Supplies" })),
       ];
       for (const product of products)
         await db.product.upsert({
@@ -73,7 +78,7 @@ export async function seed(workspaceId = "demo", protectPending = false) {
           create: product,
           update: {},
         });
-      for (const [index, letter] of ["a", "b", "c", "d"].entries()) {
+      for (const [index, letter] of ["a", "b", "c", "d", "e", "f", "g", "h"].entries()) {
         const product = products[index];
         const id = `cart-case-${letter}`;
         await db.cart.upsert({

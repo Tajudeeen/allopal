@@ -50,6 +50,7 @@ model Product {
 }
 
 model Cart {
+  active      Boolean     @default(true)
   id          String      @id @default(uuid())
   merchant    String
   totalAmount Int         // Server-computed authoritative total in integer cents

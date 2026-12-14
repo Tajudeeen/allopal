@@ -11,6 +11,8 @@ export async function GET(req?: NextRequest) {
       orderBy: { createdAt: "desc" },
     });
     const carts = await prisma.cart.findMany({
+      where: { active: true },
+      orderBy: { id: "asc" },
       include: { items: { include: { product: true } } },
     });
     const decisions = await prisma.decision.findMany({

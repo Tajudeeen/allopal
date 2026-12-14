@@ -173,11 +173,30 @@ Open `/judge` for the in-app steps and configuration status. See [submission and
 
 1. Start a fresh workspace and review the $40 School Shopping mandate.
 2. In the console choose “buy me a gaming headset” and click **Preview purchase**. Check the $90 price, category denial and absence of a PayPal order. Change the request to “find the notebook bundle under $20” and preview again. Confirm the $18 bundle, $40 available and $22 projected. Check the selector label before attributing a result to Groq.
-3. On a persistent host with Sandbox checkout available, click **Checkout · $18.00** on that preview and approve it with a Sandbox buyer account. Match the ledger capture ID to PayPal Sandbox, then dry-run Case C and verify the $25 cart is denied against $22 remaining.
-4. On a policy-only preview, dry-run Case A to see it allowed with $40 still available. Revoke the mandate and repeat Case A to see the same cart denied.
+3. On a persistent host with Sandbox checkout available, click **Checkout · $18.00** on that preview and approve it with a Sandbox buyer account. Match the ledger capture ID to PayPal Sandbox, then dry-run Deluxe Notebook Set and verify the $25 cart is denied against $22 remaining.
+4. On a policy-only preview, dry-run Notebook Bundle to see it allowed with $40 still available. Revoke the mandate and repeat Notebook Bundle to see the same cart denied.
 5. Inspect the ledger and export workspace evidence. If Groq is configured, ask Insights why the headset was denied and inspect the cited decision.
 
 See [sandbox verification](docs/SANDBOX_VERIFICATION.md) for the remaining external checks. The repository is public. A public demo video and the final submission remain release tasks.
+
+## Compare merchants
+
+In a fresh workspace, preview “find the cheapest black pen pack under $5”. The sample catalog lists the same pack at Corner Shop ($3), Paper & Pencil ($4.25) and Campus Books ($6.50). Corner Shop fails the merchant rule. The $6.50 pack exceeds the request. Preview Paper & Pencil to see the projected $35.75 balance without creating an order. With a configured model, inspect its selection first. The local matcher breaks equal scores by price.
+
+Search “black pen” in the manual catalog and sort by price to inspect all three offers. A preview can suggest up to three other stores with matching product names, quantities and categories that pass the current mandate and price filter. Matching labels do not verify real-world product equivalence.
+
+## Import offers on a persistent host
+
+Run the database migration before starting the updated app. From the repository root, point `DATABASE_URL` at the same SQLite database as the app. Test with a disposable database before replacing an existing feed.
+
+```bash
+npm run db:deploy
+npm run catalog:sync -- prisma/offers.example.json
+```
+
+The command **replaces all previously imported offers** in one transaction across workspaces. The eight built-in examples remain. Load 1–100 offers with unique SKUs, positive integer USD cents, product name, merchant and category. Use the example JSON as a template. Only trusted operators should supply this file. Imported catalog fields may be sent to Groq during agent selection.
+
+Refresh the console and search “geometry” to check the example import. A changed offer gets a new cart ID. Removed and superseded offers remain available for historical records and payment retries, while new checkouts against them are blocked. Already created orders follow their existing payment lifecycle. Importing an offer does not add its store to a mandate or connect a merchant PayPal account. Payments use the configured Sandbox account.
 
 ## What the preview guarantees
 
@@ -209,7 +228,7 @@ The deployed health endpoint currently confirms database connectivity. That resp
 
 ## Limits
 
-Demo sessions last 24 hours. Each browser gets an isolated workspace. A configured access key takes precedence over anonymous access on every host. Vercel previews require explicit public demo opt-in or an access key. Their temporary SQLite data can disappear across instances or redeployments. The app blocks new checkout attempts there. Run Sandbox checkout on a persistent host with the recovery worker. This isolates demonstrations but does not establish real customer identity or production account recovery. The catalog is fixed. There is no fulfillment, tax/shipping calculation, refund initiation, subscription management, or automatic operator resolution of `REVIEW_REQUIRED` payments.
+Demo sessions last 24 hours. Each browser gets an isolated workspace. A configured access key takes precedence over anonymous access on every host. Vercel previews require explicit public demo opt-in or an access key. Their temporary SQLite data can disappear across instances or redeployments. The app blocks new checkout attempts there. Run Sandbox checkout on a persistent host with the recovery worker. This isolates demonstrations but does not establish real customer identity or production account recovery. The catalog includes seeded examples and operator-imported USD offers. Inventory and merchant fulfillment are outside this demo. There is no fulfillment, tax/shipping calculation, refund initiation, subscription management, or automatic operator resolution of `REVIEW_REQUIRED` payments.
 
 Groq structures intent, selects catalog candidates, and explains recorded outcomes. It never receives PayPal credentials or an authorization tool. Insights totals cover all records in the current workspace, separated by currency. Detail tables show the latest 500 records per type, while the analyst sees summary totals and the latest 50 of each type. AI answers are advisory text, and evidence IDs are checked rather than independently proving every claim. Production payment operations need a separate identity, compliance, operational, and fulfillment design.
 
